@@ -40,6 +40,8 @@ export class RackEngine {
   private slots: Slot[] = [];
   private wires: Wire[] = [];
   private outs: Slot[] = [];
+  // Where each output module keeps its Volume knob, or -1.
+  private outVolumes: number[] = [];
   private transport: Transport = { playing: false, bpm: 120, beat: 0 };
   private run: Run = 'stopped';
   private level = 0;
@@ -137,6 +139,7 @@ export class RackEngine {
     for (const slot of this.slots) slot.connected.fill(0);
     for (const wire of this.wires) if (wire.target > 0) wire.to.connected[wire.input] = 1;
     this.outs = this.slots.filter(slot => slot.def.type === 'output');
+    this.outVolumes = this.outs.map(slot => slot.def.knobs.findIndex(knob => knob.id === 'volume'));
     this.watchWire = this.wires.find(wire => wire.id === this.watching && wire.target > 0) ?? null;
   }
 
@@ -189,8 +192,9 @@ export class RackEngine {
       let l = 0, r = 0;
       for (let o = 0; o < this.outs.length; o++) {
         const slot = this.outs[o];
-        l += slot.inputs[0];
-        r += slot.connected[1] ? slot.inputs[1] : slot.inputs[0];
+        const at = this.outVolumes[o] < 0 ? 1 : slot.knobs[this.outVolumes[o]];
+        l += slot.inputs[0] * at;
+        r += (slot.connected[1] ? slot.inputs[1] : slot.inputs[0]) * at;
       }
       for (let s = 0; s < slots.length; s++) {
         const slot = slots[s];
