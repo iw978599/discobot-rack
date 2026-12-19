@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react';
 import { AudioHost } from '../audio/AudioHost.ts';
+import { Homes } from '../patch/files.ts';
 import { History } from '../patch/history.ts';
 import { library, opening } from './start.ts';
 import { defOf } from '../patch/ops.ts';
@@ -14,6 +15,7 @@ class RackStore {
   private keeping = true;
   private unsaved: ReturnType<typeof setTimeout> | undefined;
   readonly host: AudioHost;
+  readonly homes = new Homes();
 
   constructor(patch: Patch, host: AudioHost) {
     this.host = host;
@@ -53,8 +55,12 @@ class RackStore {
   edit = (change: (patch: Patch) => Patch, run?: string) => {
     const before = this.patch;
     this.history.push(change(before), run);
-    if (this.patch !== before) this.changed(before);
+    if (this.patch === before) return;
+    this.homes.follow(before, this.patch);
+    this.changed(before);
   };
+  // Another rack in place of this one, from the kept patch `home` if it came from one.
+  replace = (patch: Patch, home: string | null = null) => { this.homes.set(patch, home); this.edit(() => patch); };
   undo = () => { const before = this.patch; this.history.undo(); this.changed(before); };
   redo = () => { const before = this.patch; this.history.redo(); this.changed(before); };
   subscribe = (listener: () => void) => { this.listeners.add(listener); return () => { this.listeners.delete(listener); }; };

@@ -38,3 +38,9 @@ export function readViews({ engine, visible }: Receiver): FromWorklet {
   const count = engine.watched(scratch);
   return { type: 'views', views, cable: count > 0 ? { values: scratch.slice(0, count), facts: engine.watchedFacts() } : null };
 }
+
+// The modules whose last numbers mean nothing in a new patch: gone, or now another kind under the same id.
+export function staleViews(before: Patch | null, after: Patch): string[] {
+  const types = new Map(after.modules.map(module => [module.id, module.type]));
+  return (before?.modules ?? []).filter(module => types.get(module.id) !== module.type).map(module => module.id);
+}

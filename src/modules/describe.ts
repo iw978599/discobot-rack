@@ -12,47 +12,109 @@ export function noteName(volts: number): string {
   return `${NOTES[((note % 12) + 12) % 12]}${4 + Math.floor(note / 12)}`;
 }
 
-export function measure(samples: Float32Array, rate: number): Facts {
-  const count = samples.length, seconds = count / rate;
-  let min = Infinity, max = -Infinity, sum = 0;
-  for (let i = 0; i < count; i++) { const v = samples[i]; if (v < min) min = v; if (v > max) max = v; sum += v; }
-  if (count === 0 || (max <= 0.01 && min >= -0.01)) return [NOTHING, 0, 0];
-  const range = max - min, mean = sum / count;
-  if (range < 0.02) return mean >= 9 ? [HELD, 0, 0] : [STEADY, mean, 0];
+// The time from one rise of a wave to the next is counted into bins, a quarter of a semitone each.
+// So the middle one can be found at any time without keeping or sorting the times themselves.
+const PER_OCTAVE = 48, BINS = 18 * PER_OCTAVE;
 
-  let atEnds = 0, still = 0, high = samples[0] > 5;
-  const opens: number[] = [], closes: number[] = [];
-  // Rising crossings of the mean, which must first go a little below it: a wave's own wiggles do not count.
-  const gaps: number[] = [];
-  let below = false, crossed = -1, crossings = 0;
-  for (let i = 0; i < count; i++) {
-    const v = samples[i];
-    if (Math.abs(v) < 0.5 || Math.abs(v - 10) < 0.5) atEnds++;
-    if (v > 5 !== high) { high = !high; (high ? opens : closes).push(i); }
-    if (i > 0 && Math.abs(v - samples[i - 1]) < 1e-6) still++;
-    if (v < mean - range * 0.05) below = true;
-    else if (below && v >= mean) {
-      below = false; crossings++;
-      if (crossed >= 0 && gaps.length < 20000) gaps.push(i - crossed);
-      crossed = i;
-    }
+// What is known of a stretch of signal. Stretches can be added together.
+class Stretch {
+  count = 0; min = Infinity; max = -Infinity; sum = 0; ends = 0; still = 0;
+  opens = 0; firstOpen = 0; lastOpen = 0; closes = 0; firstClose = 0; lastClose = 0;
+  // Samples that were listened to for rises, the rises, and the times between them.
+  judged = 0; rises = 0;
+  readonly gaps = new Int32Array(BINS); readonly lengths = new Float64Array(BINS);
+
+  clear(): void {
+    this.count = this.sum = this.ends = this.still = this.opens = this.closes = this.judged = this.rises = 0;
+    this.min = Infinity; this.max = -Infinity;
+    this.gaps.fill(0); this.lengths.fill(0);
   }
-  if (atEnds > count * 0.98 && max > 9 && min < 1) {
+  // `later` must come after this one.
+  add(later: Stretch): void {
+    if (later.opens) { if (!this.opens) this.firstOpen = later.firstOpen; this.lastOpen = later.lastOpen; }
+    if (later.closes) { if (!this.closes) this.firstClose = later.firstClose; this.lastClose = later.lastClose; }
+    this.count += later.count; this.sum += later.sum; this.ends += later.ends; this.still += later.still;
+    this.opens += later.opens; this.closes += later.closes; this.judged += later.judged; this.rises += later.rises;
+    this.min = Math.min(this.min, later.min); this.max = Math.max(this.max, later.max);
+    for (let bin = 0; bin < BINS; bin++) { this.gaps[bin] += later.gaps[bin]; this.lengths[bin] += later.lengths[bin]; }
+  }
+}
+
+// Reads a signal sample by sample into a stretch.
+class Reader {
+  // The level a wave is heard to rise through, and how tall it is: 0 until that is known.
+  mean = 0; range = 0;
+  private at = 0; private last = NaN; private high = false; private below = false; private rose = -1;
+
+  read(v: number, into: Stretch): void {
+    into.count++; into.sum += v;
+    if (v < into.min) into.min = v;
+    if (v > into.max) into.max = v;
+    if ((v < 0.5 && v > -0.5) || (v < 10.5 && v > 9.5)) into.ends++;
+    if (Math.abs(v - this.last) < 1e-6) into.still++;
+    if (this.at === 0) this.high = v > 5;
+    else if (v > 5 !== this.high) {
+      this.high = !this.high;
+      if (this.high) { if (!into.opens++) into.firstOpen = this.at; into.lastOpen = this.at; }
+      else { if (!into.closes++) into.firstClose = this.at; into.lastClose = this.at; }
+    }
+    if (this.range > 0) {
+      into.judged++;
+      // It must first go a little below the level: a wave's own wiggles do not count.
+      if (v < this.mean - this.range * 0.05) this.below = true;
+      else if (this.below && v >= this.mean) {
+        this.below = false; into.rises++;
+        if (this.rose >= 0) {
+          const gap = this.at - this.rose, bin = Math.min(BINS - 1, Math.round(Math.log2(gap) * PER_OCTAVE));
+          into.gaps[bin]++; into.lengths[bin] += gap;
+        }
+        this.rose = this.at;
+      }
+    }
+    this.last = v; this.at++;
+  }
+  listenFor(stretch: Stretch): void { this.mean = stretch.sum / stretch.count; this.range = stretch.max - stretch.min; }
+}
+
+function conclude(all: Stretch, rate: number): Facts {
+  if (all.count === 0 || (all.max <= 0.01 && all.min >= -0.01)) return [NOTHING, 0, 0];
+  const mean = all.sum / all.count;
+  if (all.max - all.min < 0.02) return mean >= 9 ? [HELD, 0, 0] : [STEADY, mean, 0];
+  if (all.ends > all.count * 0.98 && all.max > 9 && all.min < 1) {
     // From one opening to the next, or one closing to the next: a slow gate may open only once in this time.
-    const edges = opens.length >= closes.length ? opens : closes;
-    const often = edges.length > 1 ? (edges.length - 1) * rate / (edges[edges.length - 1] - edges[0]) : 0;
+    const byOpen = all.opens >= all.closes, edges = byOpen ? all.opens : all.closes;
+    const often = edges > 1 ? (edges - 1) * rate / (byOpen ? all.lastOpen - all.firstOpen : all.lastClose - all.firstClose) : 0;
     if (often <= 20) return [GATE, often, 0];
   }
-  if (crossings > 20 * seconds && gaps.length > 4) {
-    gaps.sort((a, b) => a - b);
-    const middle = gaps[gaps.length >> 1];
-    const odd = gaps[Math.floor(gaps.length * 0.8)] - gaps[Math.floor(gaps.length * 0.2)];
-    if (odd > middle * 0.6) return [HISS, 0, 0];
-    const alike = gaps.filter(gap => Math.abs(gap - middle) <= 1 + middle * 0.02);
-    return [SOUND, rate / (alike.reduce((total, gap) => total + gap, 0) / alike.length), 0];
+  let total = 0;
+  for (let bin = 0; bin < BINS; bin++) total += all.gaps[bin];
+  if (total > 4 && all.rises > 20 * all.judged / rate) {
+    let sum = 0, low = -1, middle = -1, high = -1;
+    for (let bin = 0; bin < BINS && high < 0; bin++) {
+      sum += all.gaps[bin];
+      if (low < 0 && sum >= total * 0.2) low = bin;
+      if (middle < 0 && sum >= total * 0.5) middle = bin;
+      if (sum >= total * 0.8) high = bin;
+    }
+    const length = 2 ** (middle / PER_OCTAVE);
+    if (2 ** (high / PER_OCTAVE) - 2 ** (low / PER_OCTAVE) > length * 0.6) return [HISS, 0, 0];
+    // Those within a fiftieth of the middle one, and the one sample that any of them may be out.
+    const near = Math.ceil(Math.log2(1.02 + 1 / length) * PER_OCTAVE);
+    let count = 0, lengths = 0;
+    for (let bin = Math.max(0, middle - near); bin <= Math.min(BINS - 1, middle + near); bin++) { count += all.gaps[bin]; lengths += all.lengths[bin]; }
+    return [SOUND, rate * count / lengths, 0];
   }
-  if (still > count * 0.95) return [TUNE, 0, 0];
-  return [SLOW, min, max];
+  if (all.still > all.count * 0.95) return [TUNE, 0, 0];
+  return [SLOW, all.min, all.max];
+}
+
+export function measure(samples: Float32Array, rate: number): Facts {
+  const reader = new Reader(), stretch = new Stretch();
+  for (let i = 0; i < samples.length; i++) { const v = samples[i]; stretch.count++; stretch.sum += v; stretch.min = Math.min(stretch.min, v); stretch.max = Math.max(stretch.max, v); }
+  if (samples.length) reader.listenFor(stretch);
+  stretch.clear();
+  for (let i = 0; i < samples.length; i++) reader.read(samples[i], stretch);
+  return conclude(stretch, rate);
 }
 
 const round = (value: number, places: number) => String(Number(value.toFixed(places)) || 0);
@@ -74,28 +136,30 @@ export function say(kind: number, a: number, b: number): string {
 
 export const describeSignal = (samples: Float32Array, rate: number): string => say(...measure(samples, rate));
 
-// The last two seconds of a signal, measured twice a second.
+// What a signal has been for the last two seconds, brought up to date every half second. It runs in
+// the audio thread, so the work is spread over the samples as they come and nothing is made anew.
 export class Listener {
-  private readonly ring: Float32Array;
-  private readonly sampleRate: number;
-  private at = 0;
-  private filled = 0;
-  private since = 0;
+  private readonly stretches = [new Stretch(), new Stretch(), new Stretch(), new Stretch()];
+  private readonly all = new Stretch();
+  private readonly reader = new Reader();
+  private readonly rate: number;
+  private readonly size: number;
+  private now = 0;
   private known: Facts = [NOTHING, 0, 0];
-  constructor(sampleRate: number) { this.sampleRate = sampleRate; this.ring = new Float32Array(sampleRate * 2); }
+  constructor(sampleRate: number) { this.rate = sampleRate; this.size = Math.round(sampleRate / 2); }
+
   push(value: number): void {
-    this.ring[this.at] = value;
-    if (++this.at === this.ring.length) this.at = 0;
-    if (this.filled < this.ring.length) this.filled++;
-    this.since++;
+    const stretch = this.stretches[this.now];
+    this.reader.read(value, stretch);
+    // To begin with, a twentieth of a second is enough to go by.
+    if (this.reader.range === 0 && stretch.count * 10 === this.size) this.reader.listenFor(stretch);
+    if (stretch.count < this.size) return;
+    this.all.clear();
+    for (let n = 1; n <= 4; n++) { const part = this.stretches[(this.now + n) % 4]; if (part.count) this.all.add(part); }
+    this.known = conclude(this.all, this.rate);
+    this.reader.listenFor(this.all);
+    this.now = (this.now + 1) % 4;
+    this.stretches[this.now].clear();
   }
-  facts(): Facts {
-    if (this.since >= this.sampleRate / 2) {
-      this.since = 0;
-      const samples = new Float32Array(this.filled), start = (this.at - this.filled + this.ring.length) % this.ring.length;
-      for (let i = 0; i < this.filled; i++) samples[i] = this.ring[(start + i) % this.ring.length];
-      this.known = measure(samples, this.sampleRate);
-    }
-    return this.known;
-  }
+  facts(): Facts { return this.known; }
 }

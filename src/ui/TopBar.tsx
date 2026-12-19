@@ -44,6 +44,8 @@ function Tempo({ value }: { value: number }) {
 
 export function TopBar({ adding, onAdd }: { adding: boolean; onAdd: () => void }) {
   const { patch, canUndo, canRedo } = usePatchStore(), { run } = useSound(), playing = run === 'playing', narrow = useNarrow();
+  // Notes played by hand sound without Play, and must be able to be stopped.
+  const stops = playing || (narrow && run === 'live');
   const clear = () => store.edit(clearCables), noCables = patch.cables.length === 0;
   const volume = <input type="range" aria-label="Volume" min="0" max="100" value={Math.round(patch.volume * 100)} onChange={event => store.edit(now => setVolume(now, Number(event.target.value) / 100), 'volume')} />;
   return (
@@ -51,8 +53,8 @@ export function TopBar({ adding, onAdd }: { adding: boolean; onAdd: () => void }
       <h1>Rack</h1>
       <span className="name">{patch.name}</span>
       <Tempo value={patch.tempo} />
-      <button type="button" className="play" onClick={playOrStop}>{playing ? 'Stop' : 'Play'}</button>
-      {run === 'live' && <button type="button" onClick={() => host.stop()}>Stop</button>}
+      <button type="button" className="play" onClick={() => { if (stops) host.stop(); else playOrStop(); }}>{stops ? 'Stop' : 'Play'}</button>
+      {run === 'live' && !narrow && <button type="button" onClick={() => host.stop()}>Stop</button>}
       <button type="button" className="add-button" aria-expanded={adding} onClick={onAdd}>Add module</button>
       {narrow ? (
         <PatchMenu label="More" before={shut => {

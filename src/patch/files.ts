@@ -32,8 +32,18 @@ export class PatchLibrary {
     const all = this.kept(), id = all.find(entry => entry.name === patch.name)?.id ?? `p${now.toString(36)}${Math.random().toString(36).slice(2, 8)}`;
     return this.write(PATCHES, [...all.filter(entry => entry.id !== id), { id, name: patch.name, changed: now, patch }]) ? id : null;
   }
+  // Whether a rack came from, or was saved to, the patch kept under its name.
+  hasHome(patch: Patch, home: string | null): boolean { return home !== null && this.list().some(entry => entry.id === home && entry.name === patch.name); }
   open(id: string): ReadResult { return readPatch(this.kept().find(entry => entry.id === id)?.patch); }
   remove(id: string): void { const all = this.kept(); if (all.some(entry => entry.id === id)) this.write(PATCHES, all.filter(entry => entry.id !== id)); }
+}
+
+// Which kept patch each rack came from. It goes with the rack through its edits, and back with it through Undo.
+export class Homes {
+  private homes = new WeakMap<Patch, string | null>();
+  of(patch: Patch): string | null { return this.homes.get(patch) ?? null; }
+  set(patch: Patch, id: string | null): void { this.homes.set(patch, id); }
+  follow(before: Patch, after: Patch): void { if (!this.homes.has(after)) this.homes.set(after, this.of(before)); }
 }
 
 export function readText(text: string): ReadResult {

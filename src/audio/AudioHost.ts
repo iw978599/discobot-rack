@@ -1,7 +1,8 @@
 import { Strain } from '../engine/measure.ts';
 import type { Run } from '../engine/RackEngine.ts';
 import type { Patch } from '../patch/types.ts';
-import type { CableView, FromWorklet, ToWorklet } from './messages.ts';
+import workletUrl from 'virtual:audio-worklet';
+import { staleViews, type CableView, type FromWorklet, type ToWorklet } from './messages.ts';
 
 const NOTHING = new Float32Array(0);
 // How long a browser is given to start its sound before the page says that it has not.
@@ -42,7 +43,7 @@ export class AudioHost {
     let context: AudioContext;
     try { context = new AudioContext({ sampleRate: 48000, latencyHint: 'interactive' }); } catch { context = new AudioContext(); }
     try {
-      await context.audioWorklet.addModule(`${import.meta.env.BASE_URL}audio-worklet.js`);
+      await context.audioWorklet.addModule(workletUrl);
       const node = new AudioWorkletNode(context, 'rack', { numberOfInputs: 0, numberOfOutputs: 1, outputChannelCount: [2] });
       node.port.onmessage = ({ data }: MessageEvent<FromWorklet>) => {
         if (data.type === 'load') { this.load = data.load; this.strained = this.strain.push(data.load); this.changed(); return; }
@@ -110,8 +111,8 @@ export class AudioHost {
   }
 
   setPatch(patch: Patch): void {
+    for (const id of staleViews(this.patch, patch)) this.views.delete(id);
     this.patch = patch;
-    for (const id of this.views.keys()) if (!patch.modules.some(module => module.id === id)) this.views.delete(id);
     this.send({ type: 'patch', patch });
   }
   message(module: string, message: unknown): void {

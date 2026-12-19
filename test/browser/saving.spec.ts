@@ -30,6 +30,18 @@ test('a patch is saved under a name and opened again, and opening can be undone'
   await expect(cutoff(page)).toHaveValue('600 Hz');
 });
 
+test('Save asks for a name before it would replace another rack', async ({ page }) => {
+  await pick(page, 'Save');
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(page.getByRole('status')).toContainText('Saved My rack.');
+  await setCutoff(page, '900');
+  await pick(page, 'Save');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await pick(page, 'New rack');
+  await pick(page, 'Save');
+  await expect(page.getByRole('dialog')).toContainText('This replaces the patch already saved as My rack.');
+});
+
 test('a rack goes out to a file and comes back the same', async ({ page }) => {
   await setCutoff(page, '3000');
   const download = page.waitForEvent('download');

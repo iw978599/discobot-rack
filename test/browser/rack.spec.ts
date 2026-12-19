@@ -13,7 +13,19 @@ const heard = (page: Page) => page.locator('.mod[data-type="output"] canvas').ev
 test.beforeEach(async ({ page }) => { await page.goto('./'); });
 
 test('opens with the six basic modules', async ({ page }) => {
-  expect(await names(page)).toEqual(['Sequencer', 'Oscillator', 'Filter', 'Envelope', 'Amplifier', 'Output']);
+  await expect(page.locator('.mod-name')).toHaveText(['Sequencer', 'Oscillator', 'Filter', 'Envelope', 'Amplifier', 'Output']);
+});
+
+test('the space bar plays after a button was clicked, and presses one reached by Tab', async ({ page }) => {
+  await page.getByRole('button', { name: 'Add module' }).click();
+  await page.locator('.add-item').first().click();
+  await expect(page.locator('.mod')).toHaveCount(7);
+  await page.keyboard.press('Space');
+  await expect(page.getByRole('button', { name: 'Stop' })).toBeVisible();
+  await expect(page.locator('.mod')).toHaveCount(7);
+  await page.keyboard.press('Tab');
+  await page.keyboard.press('Space');
+  await expect(page.locator('.mod')).toHaveCount(8);
 });
 
 test('Play makes sound, and Stop ends it', async ({ page }) => {
@@ -63,8 +75,8 @@ test('a removed module comes back with Undo, cables and all', async ({ page }) =
   await expect(page.locator('.cable')).toHaveCount(7);
   await page.getByRole('button', { name: 'Filter menu' }).click();
   await page.getByRole('menuitem', { name: 'Remove' }).click();
-  expect(await names(page)).not.toContain('Filter');
-  await expect(page.locator('.cable')).toHaveCount(3);
+  await expect(page.locator('.mod[data-type="filter"]')).toHaveCount(0);
+  await expect(page.locator('.cable')).toHaveCount(4);
   await page.getByRole('button', { name: 'Undo' }).click();
   expect(await names(page)).toContain('Filter');
   await expect(page.locator('.cable')).toHaveCount(7);

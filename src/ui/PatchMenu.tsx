@@ -19,7 +19,11 @@ function Dialog({ title, onClose, children }: { title: string; onClose: () => vo
   );
 }
 
-function save(patch: Patch) { store.say(library.save(patch) ? `Saved ${patch.name}.` : NOT_SAVED); }
+function save() {
+  const { patch } = store, id = library.save(patch);
+  if (id) store.homes.set(patch, id);
+  store.say(id ? `Saved ${patch.name}.` : NOT_SAVED);
+}
 
 function exportFile(patch: Patch) {
   const link = document.createElement('a'), url = URL.createObjectURL(new Blob([JSON.stringify(patch, null, 1)], { type: 'application/json' }));
@@ -31,13 +35,14 @@ function exportFile(patch: Patch) {
 
 async function importFile(file: File) {
   const read = readText(await file.text().catch(() => ''));
-  if (read.ok) { store.edit(() => read.patch); store.say(`Opened ${read.patch.name}.`); } else store.say(read.reason);
+  if (read.ok) { store.replace(read.patch); store.say(`Opened ${read.patch.name}.`); } else store.say(read.reason);
 }
 
 // `before` and `after` are what else the menu holds where the bar has no room for it.
 export function PatchMenu({ label, before, after }: { label: string; before?: (shut: () => void) => ReactNode; after?: ReactNode }) {
   const { patch } = usePatchStore(), file = useRef<HTMLInputElement>(null), [open, setOpen] = useState<'save' | 'open' | null>(null), [name, setNewName] = useState('');
   const [kept, setKept] = useState(() => library.list()), close = () => setOpen(null);
+  const nameIt = () => { setKept(library.list()); setNewName(patch.name); setOpen('save'); };
   return (
     <>
       <Menu label={label} button={label} className="patch-menu">
@@ -45,11 +50,11 @@ export function PatchMenu({ label, before, after }: { label: string; before?: (s
           const item = (words: string, pick: () => void) => <MenuItem onPick={() => { shut(); pick(); }}>{words}</MenuItem>;
           return <>
             {before?.(shut)}
-            {item('New rack', () => store.edit(openingPatch))}
-            {item('Empty rack', () => store.edit(now => ({ ...now, name: 'My rack', modules: [], cables: [] })))}
+            {item('New rack', () => store.replace(openingPatch()))}
+            {item('Empty rack', () => store.replace({ ...patch, name: 'My rack', modules: [], cables: [] }))}
             {item('Open', () => { setKept(library.list()); setOpen('open'); })}
-            {item('Save', () => save(patch))}
-            {item('Save as', () => { setNewName(patch.name); setOpen('save'); })}
+            {item('Save', () => { if (library.hasHome(patch, store.homes.of(patch))) save(); else nameIt(); })}
+            {item('Save as', nameIt)}
             {item('Export file', () => exportFile(patch))}
             {item('Import file', () => file.current?.click())}
             {after}
@@ -62,7 +67,7 @@ export function PatchMenu({ label, before, after }: { label: string; before?: (s
         if (chosen) void importFile(chosen);
       }} />
       {open === 'save' && <Dialog title="Save as" onClose={close}>
-        <form onSubmit={event => { event.preventDefault(); store.edit(now => setName(now, name)); save(store.patch); close(); }}>
+        <form onSubmit={event => { event.preventDefault(); store.edit(now => setName(now, name)); save(); close(); }}>
           <label>Name<input autoFocus maxLength={60} value={name} onChange={event => setNewName(event.target.value)} onFocus={event => event.target.select()} /></label>
           {kept.some(entry => entry.name === name.trim()) && <p>This replaces the patch already saved as {name.trim()}.</p>}
           <div className="dialog-buttons"><button type="button" onClick={close}>Cancel</button><button type="submit" className="main">Save</button></div>
@@ -74,7 +79,7 @@ export function PatchMenu({ label, before, after }: { label: string; before?: (s
             <li key={entry.id}>
               <button type="button" className="kept" onClick={() => {
                 const read = library.open(entry.id);
-                if (read.ok) store.edit(() => read.patch); else store.say(read.reason);
+                if (read.ok) store.replace(read.patch, entry.id); else store.say(read.reason);
                 close();
               }}>{entry.name}</button>
               <button type="button" aria-label={`Delete ${entry.name}`} onClick={() => { library.remove(entry.id); setKept(library.list()); }}>Delete</button>

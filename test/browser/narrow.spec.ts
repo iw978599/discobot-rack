@@ -11,6 +11,21 @@ test('every control of the top bar is on the screen, and the page itself does no
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
 });
 
+test('a knob turns under a finger', async ({ page }) => {
+  const knob = page.getByRole('slider', { name: 'Sequencer Length' }), box = (await knob.boundingBox())!, x = box.x + box.width / 2, y = box.y + box.height / 2;
+  const client = await page.context().newCDPSession(page), touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', at?: number) => client.send('Input.dispatchTouchEvent', { type, touchPoints: at === undefined ? [] : [{ x, y: at }] });
+  await touch('touchStart', y);
+  for (let n = 1; n <= 8; n++) await touch('touchMove', y - n * 8);
+  await touch('touchEnd');
+  expect(Number(await knob.getAttribute('aria-valuenow'))).toBeGreaterThan(70);
+});
+
+for (const width of [720, 1060]) test(`the top bar fits at ${width}`, async ({ page }) => {
+  await page.setViewportSize({ width, height: 700 });
+  const ends = await page.locator('.top > *').evaluateAll(list => list.map(element => element.getBoundingClientRect().right));
+  expect(Math.max(...ends)).toBeLessThanOrEqual(width);
+});
+
 test('two taps plug in a cable', async ({ page }) => {
   await page.getByRole('button', { name: 'Oscillator Out, output' }).tap();
   await expect(page.locator('.cable-loose')).toHaveCount(1);

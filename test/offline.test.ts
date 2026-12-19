@@ -7,20 +7,21 @@ const source = readFileSync(new URL('../pwa/service-worker.js', import.meta.url)
 
 // Runs the worker with caches and a network made of maps.
 function worker(stored: Record<string, string[]>, online = true) {
+  const asked: string[] = [];
   const caches = new Map(Object.entries(stored).map(([name, urls]) => [name, new Map(urls.map(url => [url, `${name} ${url}`]))]));
   const heard: Record<string, (event: unknown) => void> = {}, base = 'https://site.test/discobot-rack/';
   const open = async (name: string) => {
     if (!caches.has(name)) caches.set(name, new Map());
     const cache = caches.get(name)!, urlOf = (item: string | { url: string }) => new URL(typeof item === 'string' ? item : item.url, base).href;
-    return { addAll: async (list: string[]) => { for (const url of list) cache.set(urlOf(url), `${name} ${url}`); }, match: async (item: string) => cache.get(urlOf(item)), put: async (item: string, value: { body: string }) => { cache.set(urlOf(item), value.body); } };
+    return { addAll: async (list: Array<{ url: string }>) => { for (const { url } of list) cache.set(urlOf(url), `${name} ${url.slice(base.length)}`); }, match: async (item: string) => cache.get(urlOf(item)), put: async (item: string, value: { body: string }) => { cache.set(urlOf(item), value.body); } };
   };
   const self = { location: new URL(`${base}sw.js`), skipWaiting: async () => {}, clients: { claim: async () => {} }, addEventListener: (type: string, listener: (event: unknown) => void) => { heard[type] = listener; } };
   vm.runInNewContext(source.replace('__VERSION__', 'new').replace('__FILES__', '["./","assets/app.js","audio-worklet.js"]'), {
-    self, URL, Promise, caches: { open, keys: async () => [...caches.keys()], delete: async (name: string) => caches.delete(name) },
+    self, URL, Promise, Request: class { url: string; cache: string; constructor(url: URL, options: { cache: string }) { this.url = url.href; this.cache = options.cache; asked.push(this.cache); } }, caches: { open, keys: async () => [...caches.keys()], delete: async (name: string) => caches.delete(name) },
     fetch: async (item: { url: string }) => { if (!online) throw new Error('offline'); return { ok: true, body: `network ${item.url}`, clone() { return this; } }; },
   });
   const run = async (type: string, more: object = {}) => { let result: unknown; const wait = (value: unknown) => { result = value; }; heard[type]({ waitUntil: wait, respondWith: wait, ...more }); return result as Promise<any>; };
-  return { caches, run, get: (url: string, mode = 'cors') => run('fetch', { request: { url: new URL(url, base).href, method: 'GET', mode } }) };
+  return { caches, asked, run, get: (url: string, mode = 'cors') => run('fetch', { request: { url: new URL(url, base).href, method: 'GET', mode } }) };
 }
 
 test("Discobot's caches, which share this address, are never touched", async () => {
@@ -34,7 +35,7 @@ test("Discobot's caches, which share this address, are never touched", async () 
 test('with no network the rack opens from what was kept', async () => {
   const { run, get } = worker({}, false);
   await run('install');
-  assert.equal(await get('./', 'navigate'), 'rack-app-new ./');
+  assert.equal(await get('./', 'navigate'), 'rack-app-new ');
   assert.equal(await get('audio-worklet.js'), 'rack-app-new audio-worklet.js');
 });
 
@@ -43,6 +44,12 @@ test('with a network the page is the newest, and files that never change are not
   await run('install');
   assert.match((await get('./', 'navigate')).body, /^network/);
   assert.equal(await get('assets/app.js'), 'rack-app-new assets/app.js');
+});
+
+test('what is kept is fetched anew, not taken from an older build', async () => {
+  const { run, asked } = worker({});
+  await run('install');
+  assert.deepEqual(asked, ['reload', 'reload', 'reload']);
 });
 
 test('other addresses are left to the browser', async () => {

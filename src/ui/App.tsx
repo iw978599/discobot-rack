@@ -12,18 +12,32 @@ export const isTyping = (target: EventTarget | null) => target instanceof HTMLEl
 export function App() {
   const [adding, setAdding] = useState(false);
   useEffect(() => {
+    // A button reached by the keyboard is pressed by the space bar, as it should be. One that was only
+    // clicked keeps the focus, and would be pressed again by someone who means to play.
+    let clicked: Element | null = null, swallow = false;
+    const onDown = (event: PointerEvent) => { clicked = (event.target as Element).closest('button'); };
+    const onFocus = (event: FocusEvent) => { if (event.target !== clicked) clicked = null; };
+    const onUp = (event: KeyboardEvent) => { if (event.code === 'Space' && swallow) { swallow = false; event.preventDefault(); } noteKeyUp(event); };
     const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Tab') clicked = null;
       if (isTyping(event.target) || event.defaultPrevented || document.querySelector('dialog[open]')) return;
       const key = event.key.toLowerCase(), command = event.ctrlKey || event.metaKey;
       if (command && key === 'z') { event.preventDefault(); if (event.shiftKey) store.redo(); else store.undo(); }
       else if (command && key === 'y') { event.preventDefault(); store.redo(); }
       // On a button the space bar presses the button.
-      else if (event.code === 'Space' && !command && !event.altKey && !event.repeat && !(event.target instanceof HTMLButtonElement)) { event.preventDefault(); playOrStop(); }
+      else if (event.code === 'Space' && !command && !event.altKey && !event.repeat && (!(event.target instanceof HTMLButtonElement) || event.target === clicked)) { event.preventDefault(); swallow = true; playOrStop(); }
       else if (!command && !event.altKey) noteKeyDown(event);
     };
     window.addEventListener('keydown', onKey);
-    window.addEventListener('keyup', noteKeyUp);
-    return () => { window.removeEventListener('keydown', onKey); window.removeEventListener('keyup', noteKeyUp); };
+    window.addEventListener('keyup', onUp);
+    window.addEventListener('pointerdown', onDown, true);
+    window.addEventListener('focusin', onFocus);
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      window.removeEventListener('keyup', onUp);
+      window.removeEventListener('pointerdown', onDown, true);
+      window.removeEventListener('focusin', onFocus);
+    };
   }, []);
   return (
     <div className="app">

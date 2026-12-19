@@ -12,11 +12,16 @@ export const amplifier: ModuleDef = {
     { id: 'move', label: 'Move', signal: 'move', help: 'Moves the level for you: silent at 0 volts, full at 10. Plug in an envelope.' },
   ],
   outputs: [{ id: 'out', label: 'Out', signal: 'sound', help: 'The sound at its new level.' }],
-  create: () => {
-    const seen = new Trace(128, 48);
+  create: ({ sampleRate }) => {
+    const seen = new Trace(128, 48), step = 1 / (0.005 * sampleRate);
+    // How far Move has hold of the level, and what it last was. Plugging and unplugging it slides
+    // between that and wide open, which would click as a jump.
+    let hold = -1, move = 0;
     return {
       process(inputs, outputs, knobs, connected) {
-        outputs[0] = inputs[0] * knobs[0] * (connected[1] ? Math.max(0, inputs[1]) / 10 : 1);
+        if (connected[1]) move = Math.max(0, inputs[1]) / 10;
+        hold = hold < 0 ? connected[1] : connected[1] ? Math.min(1, hold + step) : Math.max(0, hold - step);
+        outputs[0] = inputs[0] * knobs[0] * (move * hold + 1 - hold);
         seen.push(outputs[0]);
       },
       view: target => seen.view(target),

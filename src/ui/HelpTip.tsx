@@ -12,7 +12,7 @@ function helpFor(element: Element | null): Help | null {
   const panel = element?.closest<HTMLElement>('.mod');
   const def = defOf(store.patch.modules.find(module => module.id === panel?.dataset.id)?.type ?? '');
   // The panel's own buttons and lists say what they do themselves.
-  if (!panel || !def || element!.closest('.menu, .about-button')) return null;
+  if (!panel || !def || element!.closest('.menu, .about-button') || panel.querySelector('.about')) return null;
   const part = element!.closest<HTMLElement>('[data-help]');
   if (part) {
     const [kind, id] = part.dataset.help!.split(':'), list = kind === 'knob' ? def.knobs : kind === 'in' ? def.inputs : def.outputs;

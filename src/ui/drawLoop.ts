@@ -15,6 +15,7 @@ const observer = new IntersectionObserver((entries) => {
 });
 function tell() { host.setVisible([...screens.values()].filter(drawn => drawn.seen).map(drawn => drawn.module().id)); }
 
+const failed = new Set<string>();
 function draw(canvas: HTMLCanvasElement, { def, module }: Drawn, time: number) {
   const scale = window.devicePixelRatio || 1, w = canvas.clientWidth, h = canvas.clientHeight, c = canvas.getContext('2d');
   if (!c || !w || !h) return;
@@ -24,7 +25,11 @@ function draw(canvas: HTMLCanvasElement, { def, module }: Drawn, time: number) {
   c.clearRect(0, 0, w, h);
   const now = module();
   c.save();
-  def.draw(c, w, h, { time, knobs: now.knobs, data: now.data ?? def.data, view: host.viewOf(now.id) });
+  // A drawing that fails leaves its own screen blank, and the others go on.
+  try { def.draw(c, w, h, { time, knobs: now.knobs, data: now.data ?? def.data, view: host.viewOf(now.id) }); } catch (error) {
+    if (!failed.has(def.type)) console.error(`${def.name} could not be drawn:`, error);
+    failed.add(def.type);
+  }
   c.restore();
 }
 

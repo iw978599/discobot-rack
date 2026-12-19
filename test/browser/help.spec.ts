@@ -36,6 +36,9 @@ test('the question mark opens everything about a module', async ({ page }) => {
   await page.getByRole('button', { name: 'About Filter' }).click();
   const about = page.getByRole('dialog', { name: 'Filter' });
   for (const words of ['bright part', 'Try turning Cutoff', 'Peak', 'The sound to filter.']) await expect(about).toContainText(words);
+  await about.hover();
+  await page.waitForTimeout(700);
+  await expect(tip(page)).toHaveCount(0);
   await page.keyboard.press('Escape');
   await expect(about).toHaveCount(0);
 });

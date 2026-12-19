@@ -7,8 +7,9 @@ const PREFIX = 'rack-app-', CACHE = `${PREFIX}__VERSION__`;
 const FILES = __FILES__;
 const HOME = new URL('./', self.location).href;
 
+// Fetched anew, not from the browser's own cache, which may have the files of the build before.
 self.addEventListener('install', (event) => {
-  event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(FILES)).then(() => self.skipWaiting()));
+  event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(FILES.map(file => new Request(new URL(file, HOME), { cache: 'reload' })))).then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', (event) => {

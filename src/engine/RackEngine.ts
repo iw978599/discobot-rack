@@ -24,6 +24,8 @@ interface Slot {
   connected: Uint8Array;
   data: string;
   removed: boolean;
+  // For an output module: how far Right has taken over from the copy of Left.
+  right: number;
 }
 interface Wire {
   id: string; key: string; fades: boolean;
@@ -79,7 +81,7 @@ export class RackEngine {
       const fresh = !slot || slot.def !== def;
       if (!slot || fresh) {
         slot = {
-          id: module.id, def, data: '', removed: false, gliding: false,
+          id: module.id, def, data: '', removed: false, gliding: false, right: -1,
           processor: def.create({ sampleRate: this.sampleRate, seed: seedFor(patch.seed, module.id), transport: this.transport }),
           inputs: new Float64Array(def.inputs.length), outputs: new Float64Array(def.outputs.length),
           knobs: new Float64Array(def.knobs.length), targets: new Float64Array(def.knobs.length),
@@ -120,17 +122,17 @@ export class RackEngine {
       const fades = from.def.outputs[output].signal === 'sound';
       wires.push({ id: cable.id, key, fades, from, output, to, input, gain: fades ? 0 : 1, target: 1 });
     }
-    // What was unplugged fades if it carried sound, and is gone at once if not.
-    for (const wire of old.values()) {
-      if (!wire.fades || wire.gain === 0) continue;
-      wire.target = 0;
-      wire.key = `fading|${wire.key}`;
-      wires.push(wire);
-    }
-    // A module taken out stays until the last of its sound has faded.
-    for (const slot of this.slots) {
-      if (slots.includes(slot)) continue;
-      if (wires.some(wire => wire.from === slot || wire.to === slot)) { slot.removed = true; slots.push(slot); }
+    // What was unplugged fades if it carried sound, and is gone at once if not. Until it has faded, the
+    // modules taken out stay, with whatever was plugged into them: an amplifier that lost its envelope
+    // on the way out would jump to full. When nothing is being heard there is nothing to fade.
+    const silent = this.run === 'stopped' && this.level === 0;
+    const gone = this.slots.filter(slot => !slots.includes(slot)), left = [...old.values()];
+    const fading = silent ? [] : left.filter(wire => wire.fades && wire.gain > 0);
+    if (fading.length) {
+      for (const wire of fading) { wire.target = 0; wire.key = `fading|${wire.key}`; }
+      for (const slot of gone) slot.removed = true;
+      slots.push(...gone);
+      wires.push(...fading, ...left.filter(wire => !wire.fades && wire.to.removed));
     }
     this.slots = slots;
     this.wires = wires;
@@ -200,7 +202,9 @@ export class RackEngine {
         const slot = this.outs[o];
         const at = this.outVolumes[o] < 0 ? 1 : slot.knobs[this.outVolumes[o]];
         l += slot.inputs[0] * at;
-        r += (slot.connected[1] ? slot.inputs[1] : slot.inputs[0]) * at;
+        const own = slot.connected[1];
+        slot.right = slot.right < 0 ? own : own ? Math.min(1, slot.right + this.fadeStep) : Math.max(0, slot.right - this.fadeStep);
+        r += (slot.inputs[1] + slot.inputs[0] * (1 - slot.right)) * at;
       }
       for (let s = 0; s < slots.length; s++) {
         const slot = slots[s];
@@ -250,7 +254,10 @@ export class RackEngine {
 
   private clearFaded(): void {
     this.wires = this.wires.filter(wire => wire.gain > 0 || wire.target > 0);
-    this.slots = this.slots.filter(slot => !slot.removed || this.wires.some(wire => wire.from === slot || wire.to === slot));
+    if (!this.wires.some(wire => wire.target === 0)) {
+      this.wires = this.wires.filter(wire => !wire.from.removed && !wire.to.removed);
+      this.slots = this.slots.filter(slot => !slot.removed);
+    }
     this.rewire();
   }
 }
