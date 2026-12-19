@@ -23,6 +23,13 @@ for (const [key, def] of Object.entries(MODULES)) {
     }
   });
 
+  test(`${key}: every input says what a cable into it makes happen`, () => {
+    for (const jack of def.inputs) {
+      assert.match(jack.does ?? '', /^[A-Z].{15,}\.$/, `${key}.${jack.id}`);
+      assert.ok(jack.does!.length <= 80, `${key}.${jack.id} is too long to be brief`);
+    }
+  });
+
   test(`${key}: stays in range, and finite with every knob at either end`, () => {
     for (const out of Object.values(renderModule(key, { seconds: 1, inputs }))) assert.ok(peak(out) <= 12, `${peak(out)} V`);
     for (const knobs of [all('min'), all('max')])

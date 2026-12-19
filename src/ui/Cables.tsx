@@ -46,6 +46,7 @@ export function Cables({ patch }: { patch: Patch }) {
     return () => observer.disconnect();
   }, []);
 
+  const unplug = (id: string) => { setPicked(null); setOver(null); store.edit(now => disconnect(now, id)); };
   const drawn = patch.cables.filter(cable => cable.id !== lifted).flatMap((cable: PatchCable) => {
     const a = points.get(jackKey({ ...cable.from, direction: 'out' })), b = points.get(jackKey({ ...cable.to, direction: 'in' }));
     return a && b ? [{ cable, a, b, path: cablePath(a, b), signal: signalOf(patch, cable.from.module, cable.from.jack) }] : [];
@@ -59,6 +60,7 @@ export function Cables({ patch }: { patch: Patch }) {
       <svg ref={layer} className="cables cables-felt" aria-hidden="true">
         {!held && drawn.map(({ cable, path }) => (
           <path key={cable.id} className="cable-hit" d={path} onPointerMove={event => setOver({ id: cable.id, at: { x: event.clientX, y: event.clientY } })} onPointerLeave={() => setOver(null)}
+            onDoubleClick={() => unplug(cable.id)}
             onClick={event => setPicked({ id: cable.id, at: { x: event.clientX, y: event.clientY } })} />
         ))}
       </svg>
@@ -74,7 +76,7 @@ export function Cables({ patch }: { patch: Patch }) {
           <circle cx={start.x} cy={start.y} r="7" />
         </g>}
       </svg>
-      {pointed && shown && <CableTip patch={patch} cable={pointed} at={shown.at} pinned={shown === picked} onUnplug={() => { setPicked(null); setOver(null); store.edit(now => disconnect(now, pointed.id)); }} />}
+      {pointed && shown && <CableTip patch={patch} cable={pointed} at={shown.at} pinned={shown === picked} onUnplug={() => unplug(pointed.id)} />}
     </>
   );
 }

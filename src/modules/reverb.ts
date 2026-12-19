@@ -15,7 +15,7 @@ export const reverb: ModuleDef = {
     amount('damp', 'Damp', 'How soft the walls are. More makes the ringing darker.', 0.4),
     amount('mix', 'Mix', 'Only the sound itself at the left, only the room at the right.', 0.3),
   ],
-  inputs: [{ id: 'in', label: 'In', signal: 'sound', help: 'The sound to put in the room.' }],
+  inputs: [{ id: 'in', label: 'In', signal: 'sound', does: "Puts the sound in the Reverb's room.", help: 'The sound to put in the room.' }],
   outputs: [
     { id: 'left', label: 'Left', signal: 'sound', help: 'Plug this into Left on Output.' },
     { id: 'right', label: 'Right', signal: 'sound', help: 'Plug this into Right on Output.' },

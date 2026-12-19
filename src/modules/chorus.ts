@@ -12,7 +12,7 @@ export const chorus: ModuleDef = {
     amount('depth', 'Depth', 'How far the copies drift out of tune.', 0.5),
     amount('mix', 'Mix', 'Only the sound itself at the left, only the copies at the right.', 0.5),
   ],
-  inputs: [{ id: 'in', label: 'In', signal: 'sound', help: 'The sound to thicken.' }],
+  inputs: [{ id: 'in', label: 'In', signal: 'sound', does: 'Sends sound into the Chorus, to be thickened with copies.', help: 'The sound to thicken.' }],
   outputs: [
     { id: 'left', label: 'Left', signal: 'sound', help: 'Plug this into Left on Output.' },
     { id: 'right', label: 'Right', signal: 'sound', help: 'Plug this into Right on Output.' },

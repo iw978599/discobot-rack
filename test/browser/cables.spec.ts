@@ -81,12 +81,22 @@ test('one cable is unplugged by clicking it, and Escape leaves it in', async ({ 
   await expect(cables(page)).toHaveCount(7);
 });
 
+test('a double click unplugs a cable, and one Undo puts it back', async ({ page }) => {
+  const a = await middle(page, 'Sequencer Gate, output'), b = await middle(page, 'Envelope Gate, input');
+  await page.mouse.dblclick((a.x + b.x) / 2, a.y + (38 + (b.x - a.x) * 0.085) * 0.75);
+  await expect(cables(page)).toHaveCount(6);
+  await expect(page.locator('.cable-tip')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Undo', exact: true }).click();
+  await expect(cables(page)).toHaveCount(7);
+});
+
 test('pointing at a cable says what it carries', async ({ page }) => {
   const a = await middle(page, 'Sequencer Gate, output'), b = await middle(page, 'Envelope Gate, input');
   // The lowest point of a cubic is three quarters of the way to its control points.
   const point = { x: (a.x + b.x) / 2, y: a.y + (38 + (b.x - a.x) * 0.085) * 0.75 };
   await page.mouse.move(point.x, point.y);
   await expect(page.locator('.cable-tip')).toContainText('Sequencer Gate to Envelope Gate');
+  await expect(page.locator('.cable-tip')).toContainText('rise and fall with each note');
   await expect(page.locator('.cable-tip')).toContainText('Press Play');
   await page.keyboard.press('Space');
   await expect(page.locator('.cable-tip')).toContainText(/A gate, opening about \d times a second/);

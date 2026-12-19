@@ -17,8 +17,8 @@ export const flock: ModuleDef = {
     amount('speed', 'Speed', 'How fast the birds fly.', 0.4),
   ],
   inputs: [
-    { id: 'pitch', label: 'Pitch', signal: 'pitch', help: 'The note the flock gathers around.' },
-    { id: 'follow', label: 'Follow', signal: 'move', help: 'Moves the Follow knob for you.' },
+    { id: 'pitch', label: 'Pitch', signal: 'pitch', does: 'Tells the Flock which note to gather around.', help: 'The note the flock gathers around.' },
+    { id: 'follow', label: 'Follow', signal: 'move', does: 'Gathers the Flock together and lets it scatter.', help: 'Moves the Follow knob for you.' },
   ],
   outputs: [
     { id: 'left', label: 'Left', signal: 'sound', help: 'Birds on the left of the screen are louder here.' },

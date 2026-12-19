@@ -13,7 +13,7 @@ export const lfo: ModuleDef = {
     { id: 'rate', label: 'Rate', help: 'How many times it goes round in a second.', min: 0.02, max: 30, default: 2, step: 0.01, curve: 'exp', unit: 'Hz' },
     { id: 'shape', label: 'Shape', help: 'The shape of the movement: smooth, straight, a ramp, or a jump.', min: 0, max: 3, default: 0, step: 1, options: ['Sine', 'Triangle', 'Saw', 'Square'] },
   ],
-  inputs: [{ id: 'reset', label: 'Reset', signal: 'gate', help: 'A pulse here starts the wave again from the beginning.' }],
+  inputs: [{ id: 'reset', label: 'Reset', signal: 'gate', does: "Starts the LFO's wave again from the beginning.", help: 'A pulse here starts the wave again from the beginning.' }],
   outputs: [{ id: 'out', label: 'Out', signal: 'move', help: 'The wave, from -5 to 5 volts. Plug it into a Move input.' }],
   create: ({ sampleRate }) => {
     const reset = new Edge();

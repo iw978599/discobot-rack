@@ -8,7 +8,7 @@ It opens with six modules already cabled, so Play makes sound at once. Point at 
 see what it does. Add module has the rest, 28 in all, found by name or by what they do.
 
 - **Cables:** drag from jack to jack, or click one and then the other. Point at a cable to see
-  and read what is going through it, and click it to unplug it.
+  and read what is going through it, and double-click it to unplug it.
 - **Knobs:** drag, scroll, use the arrow keys, or type a value. The middle mouse button puts one back.
 - **Playing:** add a Keyboard, and use A to K on the computer keyboard, with Z and X for the octave.
 - **Saving:** the rack is kept in this browser as you work. The Patch menu saves racks by name and as files.

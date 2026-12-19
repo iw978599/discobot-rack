@@ -9,7 +9,7 @@ export const mixer: ModuleDef = {
   help: 'Adds up to four signals together, each at its own level.',
   tryThis: 'Try two oscillators, one tuned an octave below the other.',
   knobs: FOUR.map(n => amount(`level${n}`, `Level ${n}`, `How much of input ${n} goes into the mix.`, 0.8)),
-  inputs: FOUR.map(n => ({ id: `in${n}`, label: `In ${n}`, signal: 'sound' as const, help: `Signal ${n}. Anything can be mixed, not only sound.` })),
+  inputs: FOUR.map(n => ({ id: `in${n}`, label: `In ${n}`, signal: 'sound' as const, does: 'Adds this signal to the mix.', help: `Signal ${n}. Anything can be mixed, not only sound.` })),
   outputs: [{ id: 'out', label: 'Out', signal: 'sound', help: 'All four together.' }],
   create: () => {
     const meters = new Float64Array(4);

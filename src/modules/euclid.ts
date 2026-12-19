@@ -19,8 +19,8 @@ export const euclid: ModuleDef = {
     whole('turn', 'Turn', 'Turns the pattern round so it starts somewhere else.', 0, 15, 0),
   ],
   inputs: [
-    { id: 'clock', label: 'Clock', signal: 'gate', help: 'Moves one step on each pulse. Empty, it runs in sixteenths at the tempo.' },
-    { id: 'reset', label: 'Reset', signal: 'gate', help: 'A pulse here sends it back to the first step.' },
+    { id: 'clock', label: 'Clock', signal: 'gate', does: 'Moves the rhythm on one step with each pulse.', help: 'Moves one step on each pulse. Empty, it runs in sixteenths at the tempo.' },
+    { id: 'reset', label: 'Reset', signal: 'gate', does: 'Sends the rhythm back to its first step.', help: 'A pulse here sends it back to the first step.' },
   ],
   outputs: [{ id: 'out', label: 'Out', signal: 'gate', help: 'A pulse on each hit. Plug it into a drum or an envelope.' }],
   create: ({ transport }) => {

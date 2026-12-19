@@ -13,7 +13,7 @@ export const drive: ModuleDef = {
     amount('amount', 'Amount', 'How hard the sound is pushed.', 0.4),
     amount('tone', 'Tone', 'Takes the fizz off at the left, leaves it all in at the right.', 0.6),
   ],
-  inputs: [{ id: 'in', label: 'In', signal: 'sound', help: 'The sound to push.' }],
+  inputs: [{ id: 'in', label: 'In', signal: 'sound', does: 'Sends sound into the Drive, to be pushed until it breaks up.', help: 'The sound to push.' }],
   outputs: [{ id: 'out', label: 'Out', signal: 'sound', help: 'The driven sound.' }],
   create: ({ sampleRate }) => {
     let low = 0, tone = -1, k = 1;

@@ -23,7 +23,7 @@ export const quantizer: ModuleDef = {
     { id: 'root', label: 'Root', help: 'The note the scale starts on.', min: 0, max: 11, default: 0, step: 1, options: NOTES },
     { id: 'scale', label: 'Scale', help: 'Which notes are allowed. The two with a 5 use five notes that always sound good together.', min: 0, max: 5, default: 2, step: 1, options: SCALES.map(([name]) => name) },
   ],
-  inputs: [{ id: 'in', label: 'In', signal: 'pitch', help: 'Any voltage: a sequence, an LFO, something random.' }],
+  inputs: [{ id: 'in', label: 'In', signal: 'pitch', does: 'Gives the Quantizer a voltage to move to the nearest note.', help: 'Any voltage: a sequence, an LFO, something random.' }],
   outputs: [
     { id: 'pitch', label: 'Pitch', signal: 'pitch', help: 'The nearest note. Plug it into an oscillator.' },
     { id: 'changed', label: 'Changed', signal: 'gate', help: 'A short pulse each time the note changes.' },

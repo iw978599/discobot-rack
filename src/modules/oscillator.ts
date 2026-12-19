@@ -21,8 +21,8 @@ export const oscillator: ModuleDef = {
     { id: 'shape', label: 'Shape', help: 'Soft and round at the left, bright in the middle, hollow at the right.', min: 0, max: 1, default: 0.7, step: 0.01 },
   ],
   inputs: [
-    { id: 'pitch', label: 'Pitch', signal: 'pitch', help: 'Which note to play. Plug in a sequencer or a keyboard.' },
-    { id: 'shape', label: 'Shape', signal: 'move', help: 'Moves the Shape knob for you. Try an LFO.' },
+    { id: 'pitch', label: 'Pitch', signal: 'pitch', does: 'Tells the Oscillator which note to sound.', help: 'Which note to play. Plug in a sequencer or a keyboard.' },
+    { id: 'shape', label: 'Shape', signal: 'move', does: "Moves the Oscillator's tone between soft and buzzy.", help: 'Moves the Shape knob for you. Try an LFO.' },
   ],
   outputs: [{ id: 'out', label: 'Out', signal: 'sound', help: 'The tone. Plug it into a filter, or straight into Output.' }],
   create: ({ sampleRate }) => {

@@ -12,8 +12,8 @@ export const filter: ModuleDef = {
     { id: 'amount', label: 'Amount', help: 'How far the Move input pushes the cutoff. Left of centre pushes it down.', min: -1, max: 1, default: 0.5, step: 0.01 },
   ],
   inputs: [
-    { id: 'in', label: 'In', signal: 'sound', help: 'The sound to filter.' },
-    { id: 'move', label: 'Move', signal: 'move', help: 'Moves the cutoff for you. Try an envelope or an LFO.' },
+    { id: 'in', label: 'In', signal: 'sound', does: 'Sends sound into the Filter, to have its bright part taken away.', help: 'The sound to filter.' },
+    { id: 'move', label: 'Move', signal: 'move', does: 'Opens and closes the Filter, which makes the sound brighter and darker.', help: 'Moves the cutoff for you. Try an envelope or an LFO.' },
   ],
   outputs: [{ id: 'out', label: 'Out', signal: 'sound', help: 'The filtered sound.' }],
   create: ({ sampleRate }) => {

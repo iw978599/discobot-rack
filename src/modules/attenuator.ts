@@ -10,7 +10,7 @@ export const attenuator: ModuleDef = {
     { id: 'amount', label: 'Amount', help: 'How much gets through. Left of centre turns it upside down.', min: -1, max: 1, default: 0.5, step: 0.01 },
     { id: 'offset', label: 'Offset', help: 'Adds a steady voltage. With In empty, that is all that comes out.', min: -5, max: 5, default: 0, step: 0.01, unit: 'V' },
   ],
-  inputs: [{ id: 'in', label: 'In', signal: 'move', help: 'The signal to change.' }],
+  inputs: [{ id: 'in', label: 'In', signal: 'move', does: 'Sends a signal into the Attenuator, to be made smaller, turned over or shifted.', help: 'The signal to change.' }],
   outputs: [{ id: 'out', label: 'Out', signal: 'move', help: 'The changed signal.' }],
   create: () => {
     const before = new Trace(96, 500), after = new Trace(96, 500);

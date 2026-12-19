@@ -19,7 +19,7 @@ export const TOUR: TourStep[] = [
   { title: 'Envelope', module: 'envelope', knob: 'attack', text: 'You never hear this one. It draws a shape for each note, and that shape moves the Filter and the Amplifier. Turn Attack up and the notes swell.' },
   { title: 'Amplifier', module: 'amplifier', text: 'The Oscillator never stops by itself. The Amplifier opens and shuts with the Envelope, which makes separate notes of it.' },
   { title: 'Output', module: 'output', text: 'The end of the line: whatever is plugged in here goes to your speakers, and its screen shows what you hear.' },
-  { title: 'Cables', part: 'cables', needsCables: true, text: 'Point at a cable to read what is going through it, and click it to unplug it. To plug one in, drag from one jack to another. Undo puts back anything you regret.' },
+  { title: 'Cables', part: 'cables', needsCables: true, text: 'Point at a cable to read what it does and what is going through it. Double-click it to unplug it. To plug one in, drag from one jack to another. Undo puts back anything you regret.' },
   { title: 'Add module', part: 'add', text: 'There are many more parts in here. Try an LFO into the Filter’s Move, a Delay before the Output, or Flock in place of the Oscillator.' },
   { title: 'Finding your way', part: 'help', text: 'Point at any module, knob or jack to see what it does. Help has everything else, and this tour again. Have fun.' },
 ];
@@ -31,10 +31,10 @@ export const tourSteps = (patch: Patch): TourStep[] => TOUR.filter(step =>
 export const HELP: Array<{ title: string; lines: Array<[what: string, how: string]> }> = [
   { title: 'Cables', lines: [
     ['Plug in', 'Drag from one jack to another, or click one and then the other. An output can feed many inputs. An input takes one cable.'],
-    ['Unplug one', 'Click the cable and choose Unplug. Or drag its plug out of the input and let go over nothing.'],
+    ['Unplug one', 'Double-click the cable. Or drag its plug out of the input and let go over nothing.'],
     ['Move one', 'Drag its plug out of the input and into another.'],
     ['Unplug all', 'Clear cables, at the top.'],
-    ['See what one carries', 'Point at it while the rack plays.'],
+    ['See what one does', 'Point at it. While the rack plays, it also shows what is going through. Click it to keep that up.'],
   ] },
   { title: 'Knobs', lines: [
     ['Turn', 'Drag up and down, rest the pointer on it and scroll, or use the arrow keys.'],

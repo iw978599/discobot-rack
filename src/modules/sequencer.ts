@@ -29,8 +29,8 @@ export const sequencer: ModuleDef = {
     { id: 'length', label: 'Length', help: 'How long each note is held. Short is choppy, long is smooth.', min: 5, max: 100, default: 50, step: 1, unit: '%' },
   ],
   inputs: [
-    { id: 'clock', label: 'Clock', signal: 'gate', help: 'Plug in a clock to move one step on each pulse. Empty, it follows the tempo.' },
-    { id: 'reset', label: 'Reset', signal: 'gate', help: 'A pulse here sends it back to the first step.' },
+    { id: 'clock', label: 'Clock', signal: 'gate', does: 'Moves the Sequencer on one step with each pulse.', help: 'Plug in a clock to move one step on each pulse. Empty, it follows the tempo.' },
+    { id: 'reset', label: 'Reset', signal: 'gate', does: 'Sends the Sequencer back to its first step.', help: 'A pulse here sends it back to the first step.' },
   ],
   outputs: [
     { id: 'pitch', label: 'Pitch', signal: 'pitch', help: 'The note of the step that is playing. Plug it into an oscillator.' },
