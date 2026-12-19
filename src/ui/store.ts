@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from 'react';
 import { AudioHost } from '../audio/AudioHost.ts';
 import { History } from '../patch/history.ts';
-import { opening } from './start.ts';
+import { library, opening } from './start.ts';
 import { defOf } from '../patch/ops.ts';
 import type { Patch } from '../patch/types.ts';
 
@@ -9,7 +9,10 @@ import type { Patch } from '../patch/types.ts';
 class RackStore {
   private history: History;
   private listeners = new Set<() => void>();
-  private state: { patch: Patch; missing: string[]; canUndo: boolean; canRedo: boolean };
+  private state: { patch: Patch; missing: string[]; canUndo: boolean; canRedo: boolean; said: string; keeping: boolean };
+  private said = '';
+  private keeping = true;
+  private unsaved: ReturnType<typeof setTimeout> | undefined;
   readonly host: AudioHost;
 
   constructor(patch: Patch, host: AudioHost) {
@@ -17,15 +20,32 @@ class RackStore {
     this.history = new History(patch);
     this.state = this.look();
     host.setPatch(patch);
+    // The last change may be younger than the wait for a save when the page goes.
+    const leaving = () => { if (this.unsaved !== undefined) this.keep(); };
+    window.addEventListener('pagehide', leaving);
+    document.addEventListener('visibilitychange', () => { if (document.hidden) leaving(); });
   }
+  private keep = () => {
+    clearTimeout(this.unsaved);
+    this.unsaved = undefined;
+    const kept = library.saveCurrent(this.patch);
+    if (kept !== this.keeping) { this.keeping = kept; this.tell(); }
+  };
+  // Something to tell the player, until they have read it or something else is said.
+  say = (said: string) => { this.said = said; this.tell(); };
+  private tell() { this.state = this.look(); this.listeners.forEach(listener => listener()); }
   private look() {
     const patch = this.history.current;
     const missing = [...new Set(patch.modules.filter(module => !defOf(module.type)).map(module => module.type))];
-    return { patch, missing, canUndo: this.history.canUndo, canRedo: this.history.canRedo };
+    return { patch, missing, canUndo: this.history.canUndo, canRedo: this.history.canRedo, said: this.said, keeping: this.keeping };
   }
   private changed(before: Patch) {
     this.state = this.look();
-    if (this.state.patch !== before) this.host.setPatch(this.state.patch);
+    if (this.state.patch !== before) {
+      this.host.setPatch(this.state.patch);
+      clearTimeout(this.unsaved);
+      this.unsaved = setTimeout(this.keep, 500);
+    }
     this.listeners.forEach(listener => listener());
   }
   get patch(): Patch { return this.history.current; }

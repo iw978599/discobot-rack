@@ -13,7 +13,7 @@ export function App() {
   const [adding, setAdding] = useState(false);
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      if (isTyping(event.target) || event.defaultPrevented) return;
+      if (isTyping(event.target) || event.defaultPrevented || document.querySelector('dialog[open]')) return;
       const key = event.key.toLowerCase(), command = event.ctrlKey || event.metaKey;
       if (command && key === 'z') { event.preventDefault(); if (event.shiftKey) store.redo(); else store.undo(); }
       else if (command && key === 'y') { event.preventDefault(); store.redo(); }

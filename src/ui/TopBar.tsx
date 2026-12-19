@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
 import { TEMPO_MAX, TEMPO_MIN, clearCables, setTempo, setVolume } from '../patch/ops.ts';
+import { PatchMenu } from './PatchMenu.tsx';
 import { host, playOrStop, store, usePatchStore, useSound } from './store.ts';
 
 const arrow = (flip: boolean) => (
@@ -43,6 +44,7 @@ export function TopBar({ adding, onAdd }: { adding: boolean; onAdd: () => void }
   return (
     <header className="top">
       <h1>Rack</h1>
+      <span className="name">{patch.name}</span>
       <Tempo value={patch.tempo} />
       <button type="button" className="play" onClick={playOrStop}>{playing ? 'Stop' : 'Play'}</button>
       {run === 'live' && <button type="button" onClick={() => host.stop()}>Stop</button>}
@@ -50,6 +52,7 @@ export function TopBar({ adding, onAdd }: { adding: boolean; onAdd: () => void }
       <button type="button" onClick={() => store.edit(clearCables)} disabled={patch.cables.length === 0}>Clear cables</button>
       <button type="button" className="round" aria-label="Undo" title="Undo" onClick={store.undo} disabled={!canUndo}>{arrow(false)}</button>
       <button type="button" className="round" aria-label="Redo" title="Redo" onClick={store.redo} disabled={!canRedo}>{arrow(true)}</button>
+      <PatchMenu />
       <label className="volume"><span>Volume</span>
         <input type="range" min="0" max="100" value={Math.round(patch.volume * 100)} onChange={event => store.edit(now => setVolume(now, Number(event.target.value) / 100), 'volume')} />
       </label>
