@@ -1,4 +1,5 @@
 import type { Patch } from '../patch/types.ts';
+import { Listener, type Facts } from '../modules/describe.ts';
 import type { ModuleDef, Processor, Transport } from './types.ts';
 
 // Runs a whole patch, one sample at a time. On each sample every input is read from what its source
@@ -53,6 +54,7 @@ export class RackEngine {
   private watchRing = new Float32Array(WATCHED);
   private watchCount = 0;
   private watchPhase = 0;
+  private watchListener: Listener | null = null;
   private readonly defs: Record<string, ModuleDef>;
   private readonly sampleRate: number;
   private readonly fadeStep: number;
@@ -162,6 +164,7 @@ export class RackEngine {
     this.watching = cableId;
     this.watchRing.fill(0);
     this.watchCount = this.watchPhase = 0;
+    this.watchListener = cableId === null ? null : new Listener(this.sampleRate);
     this.rewire();
   }
 
@@ -171,6 +174,9 @@ export class RackEngine {
     for (let index = 0; index < WATCHED; index++) target[index] = this.watchRing[(this.watchCount + index) % WATCHED];
     return WATCHED;
   }
+
+  // What the watched cable is carrying, for `say` in modules/describe.ts.
+  watchedFacts(): Facts { return this.watchWire && this.watchListener ? this.watchListener.facts() : [0, 0, 0]; }
 
   process(left: Float32Array, right: Float32Array): void {
     if (this.run === 'stopped' && this.level === 0) { left.fill(0); right.fill(0); return; }
@@ -206,10 +212,14 @@ export class RackEngine {
           outputs[index] = volts > MAX_VOLTS ? MAX_VOLTS : volts < -MAX_VOLTS ? -MAX_VOLTS : volts === volts ? volts : 0;
         }
       }
-      if (this.watchWire && ++this.watchPhase >= WATCH_EVERY) {
-        this.watchPhase = 0;
-        this.watchRing[this.watchCount % WATCHED] = this.watchWire.from.outputs[this.watchWire.output];
-        this.watchCount = (this.watchCount + 1) % WATCHED;
+      if (this.watchWire) {
+        const volts = this.watchWire.from.outputs[this.watchWire.output];
+        this.watchListener?.push(volts);
+        if (++this.watchPhase >= WATCH_EVERY) {
+          this.watchPhase = 0;
+          this.watchRing[this.watchCount] = volts;
+          this.watchCount = (this.watchCount + 1) % WATCHED;
+        }
       }
       if (this.transport.playing) this.transport.beat += beatStep;
 
