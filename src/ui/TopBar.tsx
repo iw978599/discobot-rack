@@ -1,7 +1,10 @@
 import { useRef, useState } from 'react';
 import { TEMPO_MAX, TEMPO_MIN, clearCables, setTempo, setVolume } from '../patch/ops.ts';
+import { LoadMeter } from './LoadMeter.tsx';
+import { MenuItem } from './Menu.tsx';
 import { PatchMenu } from './PatchMenu.tsx';
 import { host, playOrStop, store, usePatchStore, useSound } from './store.ts';
+import { useNarrow } from './useNarrow.ts';
 
 const arrow = (flip: boolean) => (
   <svg viewBox="0 0 24 24" aria-hidden="true" style={flip ? { transform: 'scaleX(-1)' } : undefined}><path d="M9 5 4 10l5 5M4 10h10a5 5 0 0 1 0 10h-3" /></svg>
@@ -40,7 +43,9 @@ function Tempo({ value }: { value: number }) {
 }
 
 export function TopBar({ adding, onAdd }: { adding: boolean; onAdd: () => void }) {
-  const { patch, canUndo, canRedo } = usePatchStore(), { run } = useSound(), playing = run === 'playing';
+  const { patch, canUndo, canRedo } = usePatchStore(), { run } = useSound(), playing = run === 'playing', narrow = useNarrow();
+  const clear = () => store.edit(clearCables), noCables = patch.cables.length === 0;
+  const volume = <input type="range" aria-label="Volume" min="0" max="100" value={Math.round(patch.volume * 100)} onChange={event => store.edit(now => setVolume(now, Number(event.target.value) / 100), 'volume')} />;
   return (
     <header className="top">
       <h1>Rack</h1>
@@ -49,13 +54,19 @@ export function TopBar({ adding, onAdd }: { adding: boolean; onAdd: () => void }
       <button type="button" className="play" onClick={playOrStop}>{playing ? 'Stop' : 'Play'}</button>
       {run === 'live' && <button type="button" onClick={() => host.stop()}>Stop</button>}
       <button type="button" className="add-button" aria-expanded={adding} onClick={onAdd}>Add module</button>
-      <button type="button" onClick={() => store.edit(clearCables)} disabled={patch.cables.length === 0}>Clear cables</button>
-      <button type="button" className="round" aria-label="Undo" title="Undo" onClick={store.undo} disabled={!canUndo}>{arrow(false)}</button>
-      <button type="button" className="round" aria-label="Redo" title="Redo" onClick={store.redo} disabled={!canRedo}>{arrow(true)}</button>
-      <PatchMenu />
-      <label className="volume"><span>Volume</span>
-        <input type="range" min="0" max="100" value={Math.round(patch.volume * 100)} onChange={event => store.edit(now => setVolume(now, Number(event.target.value) / 100), 'volume')} />
-      </label>
+      {narrow ? (
+        <PatchMenu label="More" before={shut => {
+          const item = (words: string, pick: () => void, disabled: boolean) => <MenuItem disabled={disabled} onPick={() => { shut(); pick(); }}>{words}</MenuItem>;
+          return <>{item('Undo', store.undo, !canUndo)}{item('Redo', store.redo, !canRedo)}{item('Clear cables', clear, noCables)}</>;
+        }} after={<div className="menu-volume"><span>Volume</span>{volume}</div>} />
+      ) : <>
+        <button type="button" onClick={clear} disabled={noCables}>Clear cables</button>
+        <button type="button" className="round" aria-label="Undo" title="Undo" onClick={store.undo} disabled={!canUndo}>{arrow(false)}</button>
+        <button type="button" className="round" aria-label="Redo" title="Redo" onClick={store.redo} disabled={!canRedo}>{arrow(true)}</button>
+        <PatchMenu label="Patch" />
+        <div className="volume"><span>Volume</span>{volume}</div>
+      </>}
+      <LoadMeter />
     </header>
   );
 }

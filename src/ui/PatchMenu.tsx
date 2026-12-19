@@ -34,15 +34,17 @@ async function importFile(file: File) {
   if (read.ok) { store.edit(() => read.patch); store.say(`Opened ${read.patch.name}.`); } else store.say(read.reason);
 }
 
-export function PatchMenu() {
+// `before` and `after` are what else the menu holds where the bar has no room for it.
+export function PatchMenu({ label, before, after }: { label: string; before?: (shut: () => void) => ReactNode; after?: ReactNode }) {
   const { patch } = usePatchStore(), file = useRef<HTMLInputElement>(null), [open, setOpen] = useState<'save' | 'open' | null>(null), [name, setNewName] = useState('');
   const [kept, setKept] = useState(() => library.list()), close = () => setOpen(null);
   return (
     <>
-      <Menu label="Patch" button="Patch" className="patch-menu">
+      <Menu label={label} button={label} className="patch-menu">
         {shut => {
           const item = (words: string, pick: () => void) => <MenuItem onPick={() => { shut(); pick(); }}>{words}</MenuItem>;
           return <>
+            {before?.(shut)}
             {item('New rack', () => store.edit(openingPatch))}
             {item('Empty rack', () => store.edit(now => ({ ...now, name: 'My rack', modules: [], cables: [] })))}
             {item('Open', () => { setKept(library.list()); setOpen('open'); })}
@@ -50,6 +52,7 @@ export function PatchMenu() {
             {item('Save as', () => { setNewName(patch.name); setOpen('save'); })}
             {item('Export file', () => exportFile(patch))}
             {item('Import file', () => file.current?.click())}
+            {after}
           </>;
         }}
       </Menu>

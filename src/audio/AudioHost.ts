@@ -1,3 +1,4 @@
+import { Strain } from '../engine/measure.ts';
 import type { Run } from '../engine/RackEngine.ts';
 import type { Patch } from '../patch/types.ts';
 import type { CableView, FromWorklet, ToWorklet } from './messages.ts';
@@ -13,6 +14,9 @@ export class AudioHost {
   state: SoundState = 'off';
   run: Run = 'stopped';
   load = 0;
+  // Set while the sound is taking too much of the computer.
+  strained = false;
+  private strain = new Strain();
   private context: AudioContext | null = null;
   private node: AudioWorkletNode | null = null;
   private loading: Promise<void> | null = null;
@@ -41,7 +45,7 @@ export class AudioHost {
       await context.audioWorklet.addModule(`${import.meta.env.BASE_URL}audio-worklet.js`);
       const node = new AudioWorkletNode(context, 'rack', { numberOfInputs: 0, numberOfOutputs: 1, outputChannelCount: [2] });
       node.port.onmessage = ({ data }: MessageEvent<FromWorklet>) => {
-        if (data.type === 'load') { this.load = data.load; this.changed(); return; }
+        if (data.type === 'load') { this.load = data.load; this.strained = this.strain.push(data.load); this.changed(); return; }
         for (const [id, view] of Object.entries(data.views)) this.views.set(id, view);
         this.cable = data.cable;
       };
@@ -96,6 +100,8 @@ export class AudioHost {
   stop(): void {
     if (this.run === 'stopped') return;
     this.run = 'stopped';
+    this.strained = false;
+    this.strain = new Strain();
     this.send({ type: 'run', run: 'stopped' });
     this.state = this.state === 'failed' ? 'failed' : 'off';
     this.changed();

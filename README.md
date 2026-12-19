@@ -1,0 +1,49 @@
+# Discobot Rack
+
+A modular synth that runs in the browser: modules, knobs and patch cables. It is a toy for
+learning how modular synthesis works, and a companion to
+[Discobot](https://github.com/iw978599/discobot), though it needs nothing but itself.
+
+It opens with six modules already cabled, so Play makes sound at once. Point at anything to
+see what it does. Add module has the rest, 28 in all, found by name or by what they do.
+
+- **Cables:** drag from jack to jack, or click one and then the other. Point at a cable to see
+  and read what is going through it.
+- **Knobs:** drag, scroll, use the arrow keys, or type a value. The middle mouse button puts one back.
+- **Playing:** add a Keyboard, and use A to K on the computer keyboard, with Z and X for the octave.
+- **Saving:** the rack is kept in this browser as you work. The Patch menu saves racks by name and as files.
+- **Flock** (a swarm of oscillators that gathers onto your note) and **Translator** (says in words
+  what any cable carries) are our own.
+
+Nothing is sent anywhere, and once opened it works offline.
+
+## Running it
+
+Node 22 or newer.
+
+```
+npm install
+npm run dev         # http://localhost:3100/discobot-rack/
+npm test
+npm run typecheck
+npm run build
+```
+
+The browser tests (`npm run test:browser`) are run by the checks on GitHub.
+
+## Adding a module
+
+A module is one file in `src/modules`, added to the list in `index.ts`. It holds its words, knobs,
+jacks, sound code and drawing: see `src/modules/amplifier.ts` for a short one. `process` is called
+for every sample, with inputs and outputs in volts:
+
+- pitch is 1 volt an octave, with 0 volts at C4;
+- gates are 0 or 10 volts, and open above 1;
+- sound is about 5 volts either side of 0, and movement is 0 to 10 or -5 to 5.
+
+The tests check every module on the list: that everything on it has help, that it stays in range
+with its knobs at either end, and that it draws.
+
+## Licence
+
+GPL-3.0. What is borrowed, and from whom, is in [CREDITS.md](CREDITS.md).

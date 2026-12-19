@@ -16,7 +16,7 @@ button:disabled { opacity: 0.4; cursor: default; }
 .signal-sound { --signal: var(--sound); } .signal-pitch { --signal: var(--pitch); } .signal-gate { --signal: var(--gate); } .signal-move { --signal: var(--move); }
 
 .app { height: 100%; display: flex; flex-direction: column; }
-.top { display: flex; align-items: center; gap: 12px; padding: 12px 24px; background: var(--bar); border-bottom: 1px solid var(--edge); z-index: 3; }
+.top { display: flex; align-items: center; gap: 12px; padding: 12px 24px; background: var(--bar); border-bottom: 1px solid var(--edge); position: relative; z-index: 7; }
 .top h1 { font-size: 26px; font-weight: 600; margin-right: auto; }
 .top button { height: 40px; padding: 0 18px; border-radius: 20px; border: 1px solid var(--control-edge); background: var(--control); font-size: 16px; font-weight: 600; white-space: nowrap; }
 .top button:hover:not(:disabled) { background: #2c2f32; }
@@ -156,3 +156,23 @@ dialog li button:hover { background: #ffffff14; }
 .dialog-buttons { display: flex; justify-content: flex-end; gap: 10px; margin-top: 16px; }
 .dialog-buttons button { height: 38px; padding: 0 18px; border: 1px solid var(--control-edge); border-radius: 19px; font: 600 16px var(--panel-font); }
 .dialog-buttons .main { background: var(--value); border-color: var(--value); color: #111; }
+
+.load { width: 44px; height: 6px; border-radius: 3px; background: #ffffff1f; overflow: hidden; flex: none; }
+.load i { display: block; height: 100%; background: var(--move); transition: width 0.4s; }
+.load-high i { background: var(--sound); }
+.menu-volume { display: flex; align-items: center; gap: 10px; padding: 9px 12px; font: 15px var(--reading-font); }
+.menu-volume input { flex: 1; min-width: 0; accent-color: #8a5f00; }
+@media (prefers-reduced-motion: reduce) { .load i { transition: none; } }
+
+/* The same width as useNarrow.ts. */
+@media (max-width: 719px) {
+  .top { gap: 8px; padding: 8px 10px; }
+  .top h1, .top .name { display: none; }
+  .top .tempo { margin-right: auto; }
+  .top button { padding: 0 13px; height: 44px; border-radius: 22px; }
+  .top .play { min-width: 64px; }
+  .load { width: 24px; }
+  .rack-scroll { padding: 14px 12px 32px; }
+  .add { position: fixed; inset: 0; width: auto; z-index: 10; border: 0; }
+  .mod .about-button, .mod .menu > button { width: 36px; height: 36px; }
+}
