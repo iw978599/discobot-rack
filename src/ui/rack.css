@@ -93,3 +93,21 @@ button:disabled { opacity: 0.4; cursor: default; }
 .cable circle { fill: var(--signal); }
 .key { display: flex; justify-content: center; gap: 24px; flex-wrap: wrap; font-size: 16px; color: var(--label); }
 .key span::before { content: ''; display: inline-block; width: 24px; height: 5px; margin-right: 8px; border-radius: 3px; background: var(--signal); vertical-align: middle; }
+
+/* From the back: the panels, the cables as they are felt, what can be used on the panels, the cables as they are seen. */
+.mod header, .screen, .knobs, .jack { position: relative; z-index: 2; }
+.mod header:focus-within, .mod header:hover { z-index: 5; }
+.cables-seen { z-index: 3; }
+.cable-hit { fill: none; stroke: transparent; stroke-width: 14; pointer-events: stroke; }
+.cable { transition: opacity 0.12s; }
+.cable-dim { opacity: 0.2; }
+.cable-loose path { fill: none; stroke-linecap: round; }
+.cable-loose circle { fill: var(--signal); }
+.jack-fits i { box-shadow: 0 0 0 4px color-mix(in srgb, var(--signal) 45%, transparent); }
+.jack-held i { background: var(--signal); }
+.jack-other { opacity: 0.45; }
+
+.tip { position: fixed; z-index: 20; width: 254px; padding: 12px 14px; background: #f1f1ee; color: #111; border-radius: 8px; font: 14px/1.45 var(--reading-font); pointer-events: none; box-shadow: 0 8px 26px #000a; }
+.tip strong { display: block; font-size: 15px; }
+.tip canvas { display: block; width: 220px; height: 56px; margin: 8px 0; border-radius: 5px; background: var(--screen); }
+@media (prefers-reduced-motion: reduce) { .cable { transition: none; } }
