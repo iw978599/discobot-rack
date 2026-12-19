@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Rack, combined look</title>
+<style>
+*{box-sizing:border-box;margin:0}
+:root{--ink:#f1f1ee;--soft:#a3a7aa;--on:#ffb000;--sound:#ff6b57;--pitch:#52b4ff;--gate:#ffcf66;--move:#4fd39a}
+body{min-height:100vh;background:#0b0c0d;color:var(--ink);font:600 14px 'Barlow Condensed',Bahnschrift,'Arial Narrow',sans-serif;font-stretch:condensed}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:2px solid #fff;outline-offset:2px}
+header{display:flex;align-items:center;gap:14px;padding:14px 24px;background:#111213;border-bottom:1px solid #232527;flex-wrap:wrap}
+header h1{font-size:26px;font-weight:600;margin-right:auto}
+header output{font-size:22px;color:var(--on)}
+header button{height:38px;padding:0 18px;border-radius:19px;border:1px solid #55585b;background:#1a1b1c;font-size:16px}
+header button.main{background:var(--on);color:#111;border-color:var(--on)}
+.wrap{overflow-x:auto;padding:22px 24px 50px}
+.rack{position:relative;width:max-content;margin:auto}
+.row{display:flex;gap:6px;margin-bottom:74px}
+.mod{height:352px;width:calc(var(--w)*1px);flex:none;padding:12px;background:linear-gradient(#303336,#25272a);border-radius:10px;box-shadow:inset 0 1px #55595c,0 8px 18px #0008;display:flex;flex-direction:column}
+.mod h2{font-size:19px;font-weight:600;margin-bottom:8px}
+canvas{width:100%;height:132px;border-radius:6px;background:#0a0b0a;display:block}
+.knobs{display:flex;justify-content:space-evenly;margin-top:14px}
+.knob{width:50px;border:0;background:none;padding:0;text-align:center;touch-action:none;cursor:ns-resize;font-size:14px;color:#dcdedf}
+.knob svg{display:block;margin:0 auto 2px;width:44px;height:44px}
+.knob circle{fill:none;stroke-width:4;stroke-linecap:round;transform:rotate(135deg);transform-origin:50% 50%}
+.knob .cap{fill:#17181a;stroke:none}
+.jacks{display:flex;justify-content:space-evenly;margin-top:auto}
+.jack{text-align:center;font-size:14px;color:#dcdedf;min-width:40px}
+.jack i{display:block;width:26px;height:26px;margin:4px auto 0;border-radius:50%;background:#0a0b0a;border:4px solid var(--c)}
+.jack.out{background:#17181a;border-radius:7px;padding:0 4px 5px;margin-bottom:-5px}
+svg.cables{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
+svg.cables path{fill:none;stroke-linecap:round}
+.key{display:flex;gap:22px;justify-content:center;font-size:16px;flex-wrap:wrap}
+.key span:before{content:'';display:inline-block;width:24px;height:5px;border-radius:3px;background:var(--c);margin-right:8px;vertical-align:middle}
+#tip{position:fixed;display:none;max-width:290px;padding:12px 14px;background:#f1f1ee;color:#111;border-radius:8px;font:14px/1.45 'Segoe UI',sans-serif;pointer-events:none;box-shadow:0 8px 26px #000a;z-index:5}
+#tip b{display:block;font-size:15px}#tip p+p{margin-top:6px;color:#444}
+</style></head><body>
+<header><h1>Rack</h1><output>120 BPM</output><button class="main">Play</button><button>Add module</button><button>Clear cables</button></header>
+<div class="wrap"><div class="rack"><div class="row" id="r1"></div><div class="row" id="r2"></div><svg class="cables"></svg></div>
+<div class="key"><span style="--c:var(--sound)">Sound</span><span style="--c:var(--pitch)">Pitch</span><span style="--c:var(--gate)">Gate</span><span style="--c:var(--move)">Movement</span></div></div>
+<div id="tip" role="tooltip"></div>
+<script>
+const A='#ffb000',W='#f1f1ee',D='#5b5038',TAU=Math.PI*2,$=s=>document.querySelector(s);
+const line=(c,w,f,col=A)=>{c.strokeStyle=col;c.lineWidth=2.5;c.beginPath();for(let x=0;x<=w;x+=2)c[x?'lineTo':'moveTo'](x,f(x/w));c.stroke()};
+const dot=(c,x,y,r,col)=>{c.fillStyle=col;c.beginPath();c.arc(x,y,r,0,TAU);c.fill()};
+const notes=[.2,.5,.35,.8,.5,.65,.2,.9],beat=t=>Math.floor(t*4)%8;
+const birds=Array.from({length:46},()=>({x:Math.random(),y:Math.random(),a:Math.random()*TAU}));
+let U=new Float32Array(150).fill(1),V=new Float32Array(150);const seed=()=>{U.fill(1);V.fill(0);for(let i=70;i<80;i++){U[i]=.5;V[i]=.25+Math.random()*.05}};seed();
+const M={
+seq:['Sequencer',236,['Speed','Length'],[.5,.6],[['Pitch','pitch',1],['Gate','gate',1]],(c,w,h,t)=>notes.forEach((n,i)=>{c.fillStyle=i==beat(t)?A:D;c.fillRect(8+i*(w-16)/8,h-8-n*(h-20),(w-16)/8-5,n*(h-20))}),'Plays a loop of eight notes. Pitch says which note; Gate says when it starts and stops.','Try dragging a step up to raise its note.'],
+osc:['Oscillator',176,['Tune','Shape'],[.4,.7],[['Pitch','pitch'],['Out','sound',1]],(c,w,h,t,k)=>line(c,w,x=>{const p=(x*(1.5+k[0]*5)+t*.25)%1;return h/2-((1-k[1])*Math.sin(p*TAU)+k[1]*(1-2*p))*h*.34}),'Makes the raw tone that everything else works on. It never stops by itself.','Try Shape to go from a soft tone to a buzzy one.'],
+fil:['Filter',206,['Cutoff','Peak','Amount'],[.5,.6,.4],[['In','sound'],['Move','move'],['Out','sound',1]],(c,w,h,t,k)=>{const q=.15+k[0]*.7+Math.sin(t*2)*.1*k[2];line(c,w,x=>h*.4-Math.exp(-(((x-q)/.06)**2))*k[1]*h*.28+Math.max(0,x-q)**1.3*h*2.6)},'Takes away the bright part of a sound. Lower Cutoff is darker.','Try turning Cutoff slowly while it plays.'],
+env:['Envelope',236,['Attack','Decay','Sustain','Release'],[.2,.4,.5,.5],[['Gate','gate'],['Out','move',1]],(c,w,h,t,k)=>{const a=.03+k[0]*.25,d=a+.04+k[1]*.2,r=.97-k[3]*.3,f=x=>h-8-(h-20)*(x<a?x/a:x<d?1-(1-k[2])*(x-a)/(d-a):x<r?k[2]:k[2]*Math.max(0,1-(x-r)/(.98-r)));line(c,w,f);const p=t*.5%1;dot(c,p*w,f(p),5,W)},'Draws a shape each time a note starts: rise, fall, hold, fade. It makes no sound; it moves other modules.','Try a long Attack to make notes swell.'],
+amp:['Amplifier',180,['Level'],[.7],[['In','sound'],['Move','move'],['Out','sound',1]],(c,w,h,t,k)=>line(c,w,x=>h/2-Math.sin(x*60)*k[0]*h*.42*Math.exp(-((x*2+t)%1)*3)),'Turns sound up and down. With an envelope it makes separate notes out of a steady tone.','Try unplugging Move and hear what changes.'],
+out:['Output',176,['Volume'],[.6],[['Left','sound'],['Right','sound']],(c,w,h,t,k)=>line(c,w,x=>h/2-(Math.sin(x*18+t*5)+.4*Math.sin(x*41+t*9))*k[0]*h*.32*Math.exp(-(t*4%1)*1.4)),'Sends the sound to your speakers, or into Discobot when the two are connected.','The screen shows the sound you are hearing.'],
+flk:['Flock',236,['Follow','Spread','Speed'],[.55,.5,.4],[['Pitch','pitch'],['Left','sound',1],['Right','sound',1]],(c,w,h,t,k)=>{let sx=0,sy=0;birds.forEach(b=>{sx+=Math.cos(b.a);sy+=Math.sin(b.a)});const m=Math.atan2(sy,sx)+Math.sin(t*.7)*.5;birds.forEach((b,i)=>{b.a+=Math.sin(m-b.a)*k[0]*.1+(Math.random()-.5)*.5*(1.05-k[0]);const cy=.5+Math.sin(t*.5)*.15;b.y+=(cy-b.y)*(1-k[1])*.03;const v=.002+k[2]*.008;b.x=(b.x+Math.cos(b.a)*v+1)%1;b.y=(b.y+Math.sin(b.a)*v*1.6+1)%1;c.save();c.translate(b.x*w,b.y*h);c.rotate(b.a);c.fillStyle=i%5?A:W;c.beginPath();c.moveTo(6,0);c.lineTo(-4,3);c.lineTo(-4,-3);c.fill();c.restore()})},'A flock of tiny oscillators. Left alone they swarm; turn up Follow and they gather onto your note.','Ours. Try moving Follow with an LFO.'],
+orb:['Orbit',206,['Pull','Drift'],[.5,.3],[['Reset','gate'],['A','gate',1],['B','gate',1],['Pull','move',1]],(c,w,h,t,k)=>{const X=w/2,Y=h/2;dot(c,X,Y,7,A);c.strokeStyle=D;c.beginPath();c.moveTo(X,Y);c.lineTo(X,4);c.stroke();[[24,1.6],[40,1],[56,.62]].forEach(([r,s],i)=>{const e=k[1]*.35*(i+1)/2,a=t*s*(.6+k[0]*2)-Math.PI/2,x=X+Math.cos(a)*r*(1+e),y=Y+Math.sin(a)*r;c.strokeStyle=D;c.lineWidth=1.5;c.beginPath();c.ellipse(X,Y,r*(1+e),r,0,0,TAU);c.stroke();dot(c,x,y,5,Math.abs(x-X)<7&&y<Y?W:A)})},'A sequencer made of planets. Each one fires a gate as it crosses the line, and they tug on each other.','Ours. Try Drift for rhythms that never quite repeat.'],
+cor:['Coral',206,['Feed','Decay','Smooth'],[.5,.5,.3],[['Pitch','pitch'],['Reseed','gate'],['Out','sound',1]],(c,w,h,t,k)=>{const F=.03+k[0]*.02,K=.057+k[1]*.006;for(let s=0;s<10;s++){const u=U.slice(),v=V.slice();for(let i=0;i<150;i++){const l=(i+149)%150,r=(i+1)%150,x=u[i]*v[i]*v[i];U[i]=u[i]+.16*(u[l]+u[r]-2*u[i])-x+F*(1-u[i]);V[i]=v[i]+.08*(v[l]+v[r]-2*v[i])+x-(F+K)*v[i]}}if(Math.max(...V)<.02)seed();c.beginPath();c.moveTo(0,h);for(let i=0;i<150;i++)c.lineTo(i/149*w,h-10-V[i]*h*1.9);c.lineTo(w,h);c.fillStyle='#ffb00038';c.fill();c.strokeStyle=A;c.lineWidth=2.5;c.stroke()},'Grows its own waveform, the way coral grows patterns. The tone keeps changing while you hold a note.','Ours. Try Reseed to start a new growth.'],
+par:['Parrot',220,['Wander','Memory'],[.4,.6],[['Pitch','pitch'],['Gate','gate'],['Pitch','pitch',1],['Gate','gate',1]],(c,w,h,t,k)=>{const s=Math.floor(t*4);for(let i=0;i<18;i++){const n=s-17+i,mine=i>8,b=notes[((n%8)+8)%8],r=Math.sin(n*91.7)*.5+.5,v=mine&&r<k[0]?(b+r*.7)%1:b;c.fillStyle=mine?A:W;c.fillRect(6+(i-(t*4%1))*(w-12)/17,h-14-v*(h-30),(w-12)/17-3,7)}c.fillStyle=D;c.fillRect(w/2,0,1.5,h)},'Listens to a tune, learns which notes tend to follow which, then plays its own version.','Ours. Try feeding it a lane from Discobot.'],
+dis:['Discobot Lane',250,['Lane'],[.1],[['Pitch','pitch',1],['Gate','gate',1],['Velocity','move',1],['Sound','sound']],(c,w,h,t)=>{for(let i=0;i<16;i++){const on=[0,3,6,8,11,14].includes(i),now=Math.floor(t*4)%16==i;c.fillStyle=now?W:on?A:'#2c2f32';c.fillRect(8+(i%8)*(w-16)/8,h*.2+(i>7?h*.34:0),(w-16)/8-5,h*.26)}},'Brings in the notes of a lane in Discobot, and sends your sound back to that lane.','It needs Discobot open.']};
+const C=[['seq0','osc0','pitch'],['seq1','env0','gate'],['osc1','fil0','sound'],['fil2','amp0','sound'],['env1','fil1','move'],['env1','amp1','move'],['amp2','out0','sound']];
+const draws=[];
+function panel(id,row){const[n,w,k,v,j,f]=M[id],e=document.createElement('section');e.className='mod';e.dataset.m=id;e.style.setProperty('--w',w);
+e.innerHTML=`<h2>${n}</h2><canvas></canvas><div class="knobs">${k.map((x,i)=>`<button class="knob" data-k="${i}" role="slider" aria-label="${n} ${x}" aria-valuemin="0" aria-valuemax="100"><svg viewBox="0 0 44 44"><circle r="19" cx="22" cy="22" stroke="#45494c" stroke-dasharray="89.5 120"/><circle class="v" r="19" cx="22" cy="22" stroke="${A}"/><circle class="cap" r="14" cx="22" cy="22"/><line x1="22" y1="22" x2="22" y2="11" stroke="${W}" stroke-width="3" stroke-linecap="round"/></svg>${x}</button>`).join('')}</div><div class="jacks">${j.map((x,i)=>`<div class="jack ${x[2]?'out':''}" style="--c:var(--${x[1]})">${x[0]}<i id="${id+i}"></i></div>`).join('')}</div>`;
+$(row).append(e);const set=(b,i)=>{b.querySelector('.v').setAttribute('stroke-dasharray',`${v[i]*89.5} 120`);b.querySelector('line').setAttribute('transform',`rotate(${v[i]*270-135} 22 22)`);b.setAttribute('aria-valuenow',Math.round(v[i]*100))};
+e.querySelectorAll('.knob').forEach((b,i)=>{set(b,i);const add=d=>{v[i]=Math.min(1,Math.max(0,v[i]+d));set(b,i)};b.onpointerdown=p=>b.setPointerCapture(p.pointerId);b.onpointermove=p=>{if(p.buttons)add(-p.movementY/150)};b.onkeydown=q=>{const d={ArrowUp:.05,ArrowRight:.05,ArrowDown:-.05,ArrowLeft:-.05}[q.key];if(d){add(d);q.preventDefault()}}});
+const cv=e.querySelector('canvas'),c=cv.getContext('2d');cv.width=(w-24)*2;cv.height=264;c.scale(2,2);draws.push(t=>{c.clearRect(0,0,w,132);f(c,w-24,132,t,v)})}
+['seq','osc','fil','env','amp','out'].forEach(i=>panel(i,'#r1'));['flk','orb','cor','par','dis'].forEach(i=>panel(i,'#r2'));
+function cables(){const r=$('.rack').getBoundingClientRect(),at=i=>{const b=document.getElementById(i).getBoundingClientRect();return[b.x-r.x+b.width/2,b.y-r.y+b.height/2]};$('.cables').innerHTML=C.map(([a,b,k])=>{const[x,y]=at(a),[u,v]=at(b),s=y+38+Math.abs(u-x)*.085,d=`M${x} ${y}C${x} ${s} ${u} ${s} ${u} ${v}`;return`<path d="${d}" stroke="#000a" stroke-width="9"/><path d="${d}" stroke="var(--${k})" stroke-width="5"/><circle cx="${x}" cy="${y}" r="7" fill="var(--${k})"/><circle cx="${u}" cy="${v}" r="7" fill="var(--${k})"/>`}).join('')}
+const tip=$('#tip');$('.rack').onmousemove=e=>{const m=e.target.closest('.mod');if(!m||e.buttons)return tip.style.display='none';const x=M[m.dataset.m];tip.innerHTML=`<b>${x[0]}</b><p>${x[6]}</p><p>${x[7]}</p>`;tip.style.display='block';tip.style.left=Math.min(e.clientX+18,innerWidth-tip.offsetWidth-8)+'px';tip.style.top=Math.min(e.clientY+18,innerHeight-tip.offsetHeight-8)+'px'};$('.rack').onmouseleave=()=>tip.style.display='none';
+const still=matchMedia('(prefers-reduced-motion:reduce)').matches;function tick(ms){draws.forEach(d=>d(ms/1000));requestAnimationFrame(tick)}
+for(let i=0;i<60;i++)draws.forEach(d=>d(1+i/60));if(!still)requestAnimationFrame(tick);cables();addEventListener('resize',cables);
+</script></body></html>
