@@ -34,7 +34,7 @@ export function CableTip({ patch, cable, at, pinned, onUnplug }: { patch: Patch;
     frame = requestAnimationFrame(draw);
     return () => cancelAnimationFrame(frame);
   }, [run, cable.id]);
-  const left = Math.max(8, Math.min(at.x + 16, window.innerWidth - 262)), top = Math.max(8, Math.min(at.y + 18, window.innerHeight - 210));
+  const left = Math.max(8, Math.min(at.x + 16, window.innerWidth - 272)), top = Math.max(8, Math.min(at.y + 18, window.innerHeight - 210));
   return (
     <div className={`tip cable-tip${pinned ? ' cable-pinned' : ''}`} style={{ left, top }} {...(pinned ? { role: 'dialog', 'aria-label': 'Cable' } : {})}>
       <strong>{nameOf(patch, cable.from, 'outputs')} to {nameOf(patch, cable.to, 'inputs')}</strong>

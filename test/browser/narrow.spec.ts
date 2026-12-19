@@ -11,6 +11,12 @@ test('every control of the top bar is on the screen, and the page itself does no
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
 });
 
+test('what a cable carries is told on the screen, not past its edge', async ({ page }) => {
+  await page.locator('.cable-hit').first().dispatchEvent('click', { clientX: 380, clientY: 480 });
+  const box = (await page.getByRole('dialog', { name: 'Cable' }).boundingBox())!;
+  expect(box.x >= 0 && box.x + box.width <= 390).toBe(true);
+});
+
 test('a knob turns under a finger', async ({ page }) => {
   const knob = page.getByRole('slider', { name: 'Sequencer Length' }), box = (await knob.boundingBox())!, x = box.x + box.width / 2, y = box.y + box.height / 2;
   const client = await page.context().newCDPSession(page), touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', at?: number) => client.send('Input.dispatchTouchEvent', { type, touchPoints: at === undefined ? [] : [{ x, y: at }] });
