@@ -45,3 +45,11 @@ export class Approach {
 }
 
 export const clamp = (value: number, min: number, max: number) => (value < min ? min : value > max ? max : value);
+
+// A knob from 0 to 1.
+export const amount = (id: string, label: string, help: string, value: number) =>
+  ({ id, label, help, min: 0, max: 1, default: value, step: 0.01 });
+
+// A wet and dry balance that keeps both up in the middle.
+export const dryOf = (mix: number) => Math.min(1, 2 - 2 * mix);
+export const wetOf = (mix: number) => Math.min(1, 2 * mix);
