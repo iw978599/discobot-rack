@@ -1,10 +1,12 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, type PointerEvent } from 'react';
 import type { ModuleDef } from '../engine/types.ts';
 import { STEP_MAX, STEP_MIN, sequencerData, type SequencerStep } from '../modules/sequencer.ts';
 import { noteName } from '../modules/describe.ts';
+import { keyAt } from '../modules/keyboard.ts';
 import { setData } from '../patch/ops.ts';
 import type { PatchModule } from '../patch/types.ts';
 import { addScreen } from './drawLoop.ts';
+import { lift, press, useHeldCount } from './playing.ts';
 import { store } from './store.ts';
 
 export function Screen({ def, module }: { def: ModuleDef; module: PatchModule }) {
@@ -15,7 +17,24 @@ export function Screen({ def, module }: { def: ModuleDef; module: PatchModule })
     <div className="screen">
       <canvas ref={canvas} aria-hidden="true" />
       {def.type === 'sequencer' && <Steps module={module} />}
+      {def.type === 'keyboard' && <Keys id={module.id} />}
     </div>
+  );
+}
+
+// A keyboard's keys, laid over their drawing. They are played by pointer here; the computer keyboard
+// is the way to play them without one.
+function Keys({ id }: { id: string }) {
+  const held = useHeldCount();
+  const play = (event: PointerEvent<HTMLElement>) => {
+    const box = event.currentTarget.getBoundingClientRect();
+    press(event.pointerId, id, keyAt((event.clientX - box.x) / box.width, (event.clientY - box.y) / box.height));
+  };
+  return (
+    <div className="keys" data-held={held}
+      onPointerDown={event => { if (event.button !== 0) return; event.currentTarget.setPointerCapture(event.pointerId); play(event); }}
+      onPointerMove={event => { if (event.currentTarget.hasPointerCapture(event.pointerId)) play(event); }}
+      onPointerUp={event => lift(event.pointerId)} onPointerCancel={event => lift(event.pointerId)} onLostPointerCapture={event => lift(event.pointerId)} />
   );
 }
 

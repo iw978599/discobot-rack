@@ -1,6 +1,7 @@
-import { memo, type CSSProperties, type PointerEvent } from 'react';
+import { memo, useCallback, useState, type CSSProperties, type PointerEvent } from 'react';
 import { defOf, duplicateModule, moveModule, removeModule, setKnob } from '../patch/ops.ts';
 import type { PatchModule } from '../patch/types.ts';
+import { About } from './HelpTip.tsx';
 import { Jack } from './Jack.tsx';
 import { Knob } from './Knob.tsx';
 import { Menu, MenuItem } from './Menu.tsx';
@@ -36,14 +37,15 @@ function knownJacks(id: string) {
 
 export const ModulePanel = memo(function ModulePanel({ module, dragged, onGrab }: PanelProps) {
   const def = defOf(module.type), name = def?.name ?? module.type, { id } = module;
-  const jacks = def ?? knownJacks(id);
+  const jacks = def ?? knownJacks(id), [about, setAbout] = useState(false), closeAbout = useCallback(() => setAbout(false), []);
   return (
     <section className={`mod${dragged ? ' mod-dragged' : ''}`} data-id={id} data-type={module.type} aria-label={name} style={{ '--w': def?.width ?? 200 } as CSSProperties}>
       <header>
-        <button type="button" className="mod-grab" aria-label={`${name}, move with Alt and the arrow keys`} onPointerDown={event => onGrab(event, id)}
+        <button type="button" className="mod-grab" aria-label={`${name}, move with Alt and the arrow keys`} aria-description={def?.help} onPointerDown={event => onGrab(event, id)}
           onKeyDown={event => { if (event.altKey && event.key.startsWith('Arrow')) { event.preventDefault(); nudge(id, event.key); } }}>
           <span className="mod-name">{name}</span>
         </button>
+        {def && <button type="button" className="about-button" aria-label={`About ${name}`} onPointerDown={event => { if (about) event.stopPropagation(); }} onClick={() => setAbout(!about)}>?</button>}
         <Menu label={`${name} menu`} button={<svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="4" cy="10" r="1.8" /><circle cx="10" cy="10" r="1.8" /><circle cx="16" cy="10" r="1.8" /></svg>}>
           {close => <>
             {def && <MenuItem onPick={() => { close(); store.edit(patch => duplicateModule(patch, id).patch); }}>Duplicate</MenuItem>}
@@ -51,6 +53,7 @@ export const ModulePanel = memo(function ModulePanel({ module, dragged, onGrab }
           </>}
         </Menu>
       </header>
+      {about && def && <About def={def} onClose={closeAbout} />}
       {def ? <Screen def={def} module={module} /> : <p className="mod-missing">This module is not in this version of the rack.</p>}
       {def && <div className="knobs">
         {def.knobs.map(knob => <Knob key={knob.id} def={knob} module={name} value={module.knobs[knob.id] ?? knob.default}

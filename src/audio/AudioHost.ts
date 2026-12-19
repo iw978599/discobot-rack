@@ -22,6 +22,8 @@ export class AudioHost {
   private views = new Map<string, Float32Array>();
   private cable: CableView | null = null;
   private listeners = new Set<() => void>();
+  // Notes played before the sound is ready, kept for when it is.
+  private early: ToWorklet[] = [];
   private resting: ReturnType<typeof setTimeout> | undefined;
 
   subscribe = (listener: () => void) => { this.listeners.add(listener); return () => { this.listeners.delete(listener); }; };
@@ -51,6 +53,7 @@ export class AudioHost {
       if (this.patch) this.send({ type: 'patch', patch: this.patch });
       this.send({ type: 'visible', modules: this.visible });
       this.send({ type: 'watch', cable: this.watching });
+      for (const message of this.early.splice(0)) this.send(message);
     } catch (error) {
       void context.close();
       throw error;
@@ -74,6 +77,7 @@ export class AudioHost {
     } catch (error) {
       console.error('The sound could not be started:', error);
       this.loading = null;
+      this.early = [];
       this.run = 'stopped';
       this.state = 'failed';
       this.changed();
@@ -104,7 +108,10 @@ export class AudioHost {
     for (const id of this.views.keys()) if (!patch.modules.some(module => module.id === id)) this.views.delete(id);
     this.send({ type: 'patch', patch });
   }
-  message(module: string, message: unknown): void { this.send({ type: 'message', module, message }); }
+  message(module: string, message: unknown): void {
+    const sent: ToWorklet = { type: 'message', module, message };
+    if (this.node) this.send(sent); else if (this.loading) this.early.push(sent);
+  }
   setVisible(ids: string[]): void { this.visible = ids; this.send({ type: 'visible', modules: ids }); }
   watchCable(id: string | null): void {
     if (id === this.watching) return;

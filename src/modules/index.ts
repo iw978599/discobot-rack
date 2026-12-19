@@ -11,6 +11,7 @@ import { euclid } from './euclid.ts';
 import { filter } from './filter.ts';
 import { flock } from './flock.ts';
 import { hat } from './hat.ts';
+import { keyboard } from './keyboard.ts';
 import { kick } from './kick.ts';
 import { lfo } from './lfo.ts';
 import { mixer } from './mixer.ts';
@@ -33,7 +34,7 @@ const LIST: ModuleDef[] = [
   delay, reverb, chorus,
   envelope, lfo, sampleHold, attenuator,
   clock, sequencer, euclid, divider,
-  quantizer,
+  keyboard, quantizer,
   output, scope,
   flock, translator,
 ];

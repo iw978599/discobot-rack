@@ -28,7 +28,7 @@ export const Knob = memo(function Knob({ def, module, value, onChange }: KnobPro
   };
   return (
     <div className="knob" data-help={`knob:${def.id}`}>
-      <div className="knob-turn" {...interaction} role="slider" tabIndex={0} aria-label={name} aria-orientation="vertical"
+      <div className="knob-turn" {...interaction} role="slider" tabIndex={0} aria-label={name} aria-description={def.help} aria-orientation="vertical"
         aria-valuemin={def.min} aria-valuemax={def.max} aria-valuenow={value} aria-valuetext={shown}>
         <svg viewBox="0 0 44 44" aria-hidden="true">
           <circle className="knob-track" cx="22" cy="22" r="19" strokeDasharray={`${ARC} 200`} />

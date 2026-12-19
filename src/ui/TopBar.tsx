@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import { TEMPO_MAX, TEMPO_MIN, clearCables, setTempo, setVolume } from '../patch/ops.ts';
-import { playOrStop, store, usePatchStore, useSound } from './store.ts';
+import { host, playOrStop, store, usePatchStore, useSound } from './store.ts';
 
 const arrow = (flip: boolean) => (
   <svg viewBox="0 0 24 24" aria-hidden="true" style={flip ? { transform: 'scaleX(-1)' } : undefined}><path d="M9 5 4 10l5 5M4 10h10a5 5 0 0 1 0 10h-3" /></svg>
@@ -38,13 +38,15 @@ function Tempo({ value }: { value: number }) {
   );
 }
 
-export function TopBar() {
+export function TopBar({ adding, onAdd }: { adding: boolean; onAdd: () => void }) {
   const { patch, canUndo, canRedo } = usePatchStore(), { run } = useSound(), playing = run === 'playing';
   return (
     <header className="top">
       <h1>Rack</h1>
       <Tempo value={patch.tempo} />
       <button type="button" className="play" onClick={playOrStop}>{playing ? 'Stop' : 'Play'}</button>
+      {run === 'live' && <button type="button" onClick={() => host.stop()}>Stop</button>}
+      <button type="button" className="add-button" aria-expanded={adding} onClick={onAdd}>Add module</button>
       <button type="button" onClick={() => store.edit(clearCables)} disabled={patch.cables.length === 0}>Clear cables</button>
       <button type="button" className="round" aria-label="Undo" title="Undo" onClick={store.undo} disabled={!canUndo}>{arrow(false)}</button>
       <button type="button" className="round" aria-label="Redo" title="Redo" onClick={store.redo} disabled={!canRedo}>{arrow(true)}</button>
