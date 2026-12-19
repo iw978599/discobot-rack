@@ -9,8 +9,8 @@ export const output: ModuleDef = {
   tryThis: 'The screen shows the sound you are hearing.',
   knobs: [{ id: 'volume', label: 'Volume', help: 'How loud this output is.', min: 0, max: 1, default: 0.8, step: 0.01 }],
   inputs: [
-    { id: 'left', label: 'Left', signal: 'sound', help: 'The left speaker. With Right empty, it plays in both.' },
-    { id: 'right', label: 'Right', signal: 'sound', help: 'The right speaker.' },
+    { id: 'left', label: 'Left', signal: 'sound', does: 'Sends sound to your left speaker, and to both if Right is empty.', help: 'The left speaker. With Right empty, it plays in both.' },
+    { id: 'right', label: 'Right', signal: 'sound', does: 'Sends sound to your right speaker.', help: 'The right speaker.' },
   ],
   outputs: [],
   create: () => {

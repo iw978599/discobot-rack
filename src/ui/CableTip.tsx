@@ -14,6 +14,7 @@ function nameOf(patch: Patch, ref: JackRef, side: 'inputs' | 'outputs'): string 
 // What the cable under the pointer is carrying, drawn and in words.
 // `pinned` is a cable that was clicked: it stays until something else is, and can be unplugged.
 export function CableTip({ patch, cable, at, pinned, onUnplug }: { patch: Patch; cable: PatchCable; at: Point; pinned: boolean; onUnplug: () => void }) {
+  const into = defOf(patch.modules.find(module => module.id === cable.to.module)?.type ?? '')?.inputs.find(jack => jack.id === cable.to.jack);
   const { run } = useSound(), canvas = useRef<HTMLCanvasElement>(null), [words, setWords] = useState('');
   useEffect(() => {
     host.watchCable(cable.id);
@@ -38,9 +39,10 @@ export function CableTip({ patch, cable, at, pinned, onUnplug }: { patch: Patch;
   return (
     <div className={`tip cable-tip${pinned ? ' cable-pinned' : ''}`} style={{ left, top }} {...(pinned ? { role: 'dialog', 'aria-label': 'Cable' } : {})}>
       <strong>{nameOf(patch, cable.from, 'outputs')} to {nameOf(patch, cable.to, 'inputs')}</strong>
+      {into?.does && <p className="cable-does">{into.does}</p>}
       {run !== 'stopped' && <canvas ref={canvas} width="220" height="56" />}
-      <p>{words}</p>
-      {pinned ? <button type="button" className="main" onClick={onUnplug}>Unplug</button> : <p className="cable-hint">Click it to unplug it.</p>}
+      <p className="cable-now">{words}</p>
+      {pinned ? <button type="button" className="main" onClick={onUnplug}>Unplug</button> : <p className="cable-hint">Double-click to unplug it.</p>}
     </div>
   );
 }

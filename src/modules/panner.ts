@@ -12,8 +12,8 @@ export const panner: ModuleDef = {
     amount('amount', 'Amount', 'How far the Move input pushes the sound about.', 0.5),
   ],
   inputs: [
-    { id: 'in', label: 'In', signal: 'sound', help: 'The sound to place.' },
-    { id: 'move', label: 'Move', signal: 'move', help: 'Moves the sound for you. Try an LFO.' },
+    { id: 'in', label: 'In', signal: 'sound', does: 'Sends sound into the Panner, to be placed left or right.', help: 'The sound to place.' },
+    { id: 'move', label: 'Move', signal: 'move', does: 'Moves the sound from side to side.', help: 'Moves the sound for you. Try an LFO.' },
   ],
   outputs: [
     { id: 'left', label: 'Left', signal: 'sound', help: 'Plug this into Left on Output.' },

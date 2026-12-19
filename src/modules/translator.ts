@@ -8,7 +8,7 @@ export const translator: ModuleDef = {
   help: 'Listens to any cable and says in plain words what is going through it.',
   tryThis: 'Try each output in the rack, one after another, to learn what they give.',
   knobs: [],
-  inputs: [{ id: 'in', label: 'Signal', signal: 'move', help: 'Any output at all.' }],
+  inputs: [{ id: 'in', label: 'Signal', signal: 'move', does: 'Lets the Translator say what this signal is.', help: 'Any output at all.' }],
   outputs: [{ id: 'same', label: 'Same', signal: 'move', help: 'The same signal, untouched, so you can listen in on a cable without losing it.' }],
   create: ({ sampleRate }) => {
     const listener = new Listener(sampleRate), seen = new Trace(512, 16);

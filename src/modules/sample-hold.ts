@@ -9,8 +9,8 @@ export const sampleHold: ModuleDef = {
   tryThis: 'Try it into a filter, triggered by a clock, for a bubbling robot.',
   knobs: [amount('glide', 'Glide', 'Slides to each new value in place of jumping.', 0)],
   inputs: [
-    { id: 'in', label: 'In', signal: 'move', help: 'What to catch from. Empty, it picks at random.' },
-    { id: 'trigger', label: 'Trigger', signal: 'gate', help: 'Catches a new value on each pulse.' },
+    { id: 'in', label: 'In', signal: 'move', does: 'Gives Sample and hold the voltage to catch from.', help: 'What to catch from. Empty, it picks at random.' },
+    { id: 'trigger', label: 'Trigger', signal: 'gate', does: 'Makes Sample and hold catch a new value with each pulse.', help: 'Catches a new value on each pulse.' },
   ],
   outputs: [{ id: 'out', label: 'Out', signal: 'move', help: 'The value it caught.' }],
   create: ({ seed, sampleRate }) => {

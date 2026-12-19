@@ -15,7 +15,7 @@ export const hat: ModuleDef = {
     amount('tone', 'Tone', 'Darker at the left, thinner and brighter at the right.', 0.5),
     amount('decay', 'Decay', 'How long a closed hit rings.', 0.3),
   ],
-  inputs: [TRIGGER, { id: 'open', label: 'Open', signal: 'gate', help: 'While this is open, hits ring for much longer.' }],
+  inputs: [TRIGGER, { id: 'open', label: 'Open', signal: 'gate', does: 'Lets the Hat ring for longer while it is open.', help: 'While this is open, hits ring for much longer.' }],
   outputs: [{ id: 'out', label: 'Out', signal: 'sound', help: 'The cymbal. Plug it into a mixer or Output.' }],
   create: ({ seed, sampleRate }) => {
     const edge = new Edge(), hiss = new Noise(seed), low = new Svf(), band = new Svf(), high = new Svf();

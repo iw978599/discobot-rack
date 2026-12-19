@@ -14,8 +14,8 @@ export const wavefolder: ModuleDef = {
     { id: 'offset', label: 'Offset', help: 'Folds one side more than the other, for a hollower sound.', min: -1, max: 1, default: 0, step: 0.01 },
   ],
   inputs: [
-    { id: 'in', label: 'In', signal: 'sound', help: 'The sound to fold. Soft, round tones work best.' },
-    { id: 'move', label: 'Move', signal: 'move', help: 'Moves the Fold knob for you.' },
+    { id: 'in', label: 'In', signal: 'sound', does: 'Sends sound into the Wavefolder, to be folded over on itself.', help: 'The sound to fold. Soft, round tones work best.' },
+    { id: 'move', label: 'Move', signal: 'move', does: 'Folds the sound more and less, which makes it brighter and softer.', help: 'Moves the Fold knob for you.' },
   ],
   outputs: [{ id: 'out', label: 'Out', signal: 'sound', help: 'The folded sound.' }],
   create: () => {

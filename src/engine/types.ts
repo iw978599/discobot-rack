@@ -13,7 +13,11 @@ export interface KnobDef {
   // With options the value is an index into them.
   options?: string[];
 }
-export interface JackDef { id: string; label: string; help: string; signal: Signal }
+export interface JackDef {
+  id: string; label: string; help: string; signal: Signal;
+  // For an input: what a cable plugged in here makes happen, in a few words.
+  does?: string;
+}
 
 // Shared by every module of a rack. `beat` counts quarter notes and moves on every sample.
 export interface Transport { playing: boolean; bpm: number; beat: number }

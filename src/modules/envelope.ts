@@ -15,7 +15,7 @@ export const envelope: ModuleDef = {
     { id: 'sustain', label: 'Sustain', help: 'The level it holds for as long as the note lasts.', min: 0, max: 1, default: 0.4, step: 0.01 },
     time('release', 'Release', 'How long it takes to fade once the note ends.', 5, 8000, 300),
   ],
-  inputs: [{ id: 'gate', label: 'Gate', signal: 'gate', help: 'Starts the shape when it opens and lets go when it closes.' }],
+  inputs: [{ id: 'gate', label: 'Gate', signal: 'gate', does: "Starts the Envelope's rise and fall with each note.", help: 'Starts the shape when it opens and lets go when it closes.' }],
   outputs: [{ id: 'out', label: 'Out', signal: 'move', help: 'The shape, from 0 to 10 volts. Plug it into a Move input.' }],
   create: ({ sampleRate }) => {
     const gate = new Edge(), decay = new Approach(sampleRate), release = new Approach(sampleRate);

@@ -13,8 +13,8 @@ export const scope: ModuleDef = {
     amount('height', 'Height', 'How tall the signals are drawn.', 0.5),
   ],
   inputs: [
-    { id: 'a', label: 'A', signal: 'sound', help: 'The first signal, in amber. The picture starts where it rises.' },
-    { id: 'b', label: 'B', signal: 'sound', help: 'The second signal, in white.' },
+    { id: 'a', label: 'A', signal: 'sound', does: 'Draws this signal on the Scope in amber.', help: 'The first signal, in amber. The picture starts where it rises.' },
+    { id: 'b', label: 'B', signal: 'sound', does: 'Draws this signal on the Scope in white.', help: 'The second signal, in white.' },
   ],
   outputs: [],
   create: ({ sampleRate }) => {

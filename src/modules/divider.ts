@@ -10,8 +10,8 @@ export const divider: ModuleDef = {
   tryThis: 'Try /3 and /4 on two drums, and wait for them to meet.',
   knobs: [],
   inputs: [
-    { id: 'clock', label: 'Clock', signal: 'gate', help: 'The pulses to count.' },
-    { id: 'reset', label: 'Reset', signal: 'gate', help: 'A pulse here starts the count again.' },
+    { id: 'clock', label: 'Clock', signal: 'gate', does: 'Gives the Divider pulses to count.', help: 'The pulses to count.' },
+    { id: 'reset', label: 'Reset', signal: 'gate', does: "Starts the Divider's count again.", help: 'A pulse here starts the count again.' },
   ],
   outputs: BY.map(n => ({ id: `by${n}`, label: `/${n}`, signal: 'gate' as const, help: `One pulse for every ${n} that arrive.` })),
   create: () => {

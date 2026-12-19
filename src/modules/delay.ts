@@ -15,8 +15,8 @@ export const delay: ModuleDef = {
     amount('mix', 'Mix', 'Only the sound itself at the left, only the repeats at the right.', 0.35),
   ],
   inputs: [
-    { id: 'in', label: 'In', signal: 'sound', help: 'The sound to repeat.' },
-    { id: 'move', label: 'Move', signal: 'move', help: 'Bends the time a little, which bends the pitch of the repeats like old tape.' },
+    { id: 'in', label: 'In', signal: 'sound', does: 'Sends sound into the Delay, to be repeated.', help: 'The sound to repeat.' },
+    { id: 'move', label: 'Move', signal: 'move', does: 'Bends the pitch of the repeats.', help: 'Bends the time a little, which bends the pitch of the repeats like old tape.' },
   ],
   outputs: [{ id: 'out', label: 'Out', signal: 'sound', help: 'The sound and its repeats.' }],
   create: ({ sampleRate, transport }) => {
