@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
 import { TEMPO_MAX, TEMPO_MIN, clearCables, setTempo, setVolume } from '../patch/ops.ts';
+import { showGuide } from './guide.ts';
 import { LoadMeter } from './LoadMeter.tsx';
 import { MenuItem } from './Menu.tsx';
 import { PatchMenu } from './PatchMenu.tsx';
@@ -59,13 +60,14 @@ export function TopBar({ adding, onAdd }: { adding: boolean; onAdd: () => void }
       {narrow ? (
         <PatchMenu label="More" before={shut => {
           const item = (words: string, pick: () => void, disabled: boolean) => <MenuItem disabled={disabled} onPick={() => { shut(); pick(); }}>{words}</MenuItem>;
-          return <>{item('Undo', store.undo, !canUndo)}{item('Redo', store.redo, !canRedo)}{item('Clear cables', clear, noCables)}</>;
+          return <>{item('Undo', store.undo, !canUndo)}{item('Redo', store.redo, !canRedo)}{item('Clear cables', clear, noCables)}{item('Help', () => showGuide('help'), false)}</>;
         }} after={<div className="menu-volume"><span>Volume</span>{volume}</div>} />
       ) : <>
         <button type="button" onClick={clear} disabled={noCables}>Clear cables</button>
         <button type="button" className="round" aria-label="Undo" title="Undo" onClick={store.undo} disabled={!canUndo}>{arrow(false)}</button>
         <button type="button" className="round" aria-label="Redo" title="Redo" onClick={store.redo} disabled={!canRedo}>{arrow(true)}</button>
         <PatchMenu label="Patch" />
+        <button type="button" className="help-button" onClick={() => showGuide('help')}>Help</button>
         <div className="volume"><span>Volume</span>{volume}</div>
       </>}
       <LoadMeter />

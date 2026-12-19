@@ -165,7 +165,7 @@ dialog li button:hover { background: #ffffff14; }
 @media (prefers-reduced-motion: reduce) { .load i { transition: none; } }
 
 /* The same width as useNarrow.ts. */
-@media (max-width: 1059px) {
+@media (max-width: 1239px) {
   .top { gap: 8px; padding: 8px 10px; }
   .top h1, .top .name { display: none; }
   .top .tempo { margin-right: auto; }
@@ -178,3 +178,32 @@ dialog li button:hover { background: #ffffff14; }
   .add { position: fixed; inset: 0; width: auto; z-index: 10; border: 0; }
   .mod .about-button, .mod .menu > button { width: 36px; height: 36px; }
 }
+
+/* The tour, Help, and a cable that has been clicked. */
+.tour { z-index: 21; width: 320px; max-width: calc(100vw - 16px); pointer-events: auto; padding: 14px 16px; }
+.tour strong { font-size: 18px; }
+.tour-ring { position: fixed; z-index: 19; border: 3px solid var(--value); border-radius: 12px; pointer-events: none; box-shadow: 0 0 0 9999px #0006; }
+.tour-buttons { display: flex; align-items: center; gap: 6px; margin-top: 14px; }
+.tour-buttons span { margin-right: auto; color: #555; }
+.tip button { height: 34px; padding: 0 12px; border-radius: 17px; color: #111; font: 600 15px var(--panel-font); }
+.tip button:hover { background: #d9dbdc; }
+.tip button.main { background: #111; color: #fff; }
+.tip button.main:hover { background: #333; }
+.tip button:focus-visible { outline-color: #111; }
+.cable-hit { cursor: pointer; }
+.cable-pinned { pointer-events: auto; }
+.cable-pinned .main { margin-top: 10px; }
+.cable-hint { color: #555; }
+.offer { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.offer p { margin-right: auto; }
+.offer button { height: 32px; padding: 0 14px; border-radius: 16px; border: 1px solid currentColor; font: 600 15px var(--panel-font); }
+.offer .main { background: var(--value); border-color: var(--value); color: #111; }
+dialog.wide { width: min(860px, calc(100vw - 24px)); }
+.help-lead { margin-bottom: 12px; }
+.help-buttons { justify-content: flex-start; margin: 0 0 8px; }
+.help-parts { columns: 2 320px; column-gap: 32px; }
+.help-parts section { break-inside: avoid; padding-top: 14px; }
+.help-parts h3 { font: 600 18px var(--panel-font); color: var(--value); margin-bottom: 4px; }
+.help-parts dl > div { margin-bottom: 7px; }
+.help-parts dt { font-weight: 600; }
+.help-parts dd { color: var(--label); }

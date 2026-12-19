@@ -1,8 +1,9 @@
-import { useLayoutEffect, useRef, useState } from 'react';
-import { defOf } from '../patch/ops.ts';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { defOf, disconnect } from '../patch/ops.ts';
 import type { Patch, PatchCable } from '../patch/types.ts';
 import { CableTip } from './CableTip.tsx';
 import { cablePath, jackKey, type Point } from './cableShape.ts';
+import { store } from './store.ts';
 import { usePatching } from './usePatching.ts';
 
 // Where every jack is, in the rack's own measure.
@@ -20,7 +21,18 @@ const signalOf = (patch: Patch, module: string, jack: string) => {
 };
 
 export function Cables({ patch }: { patch: Patch }) {
-  const [points, setPoints] = useState(new Map<string, Point>()), [over, setOver] = useState<{ id: string; at: Point } | null>(null);
+  const [points, setPoints] = useState(new Map<string, Point>()), [over, setOver] = useState<{ id: string; at: Point } | null>(null), [picked, setPicked] = useState<{ id: string; at: Point } | null>(null);
+  useEffect(() => {
+    if (!picked) return;
+    const away = (event: PointerEvent) => { if (!(event.target as Element).closest('.cable-tip, .cable-hit')) setPicked(null); };
+    const key = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') { event.preventDefault(); setPicked(null); }
+      if ((event.key === 'Delete' || event.key === 'Backspace') && !(event.target as Element).matches('input')) { setPicked(null); store.edit(now => disconnect(now, picked.id)); }
+    };
+    window.addEventListener('pointerdown', away);
+    window.addEventListener('keydown', key);
+    return () => { window.removeEventListener('pointerdown', away); window.removeEventListener('keydown', key); };
+  }, [picked]);
   const { held, lifted, pointer } = usePatching();
   // The rack is this layer's parent. A ref to it from above would not be set yet when these run.
   const layer = useRef<SVGSVGElement>(null);
@@ -38,7 +50,7 @@ export function Cables({ patch }: { patch: Patch }) {
     const a = points.get(jackKey({ ...cable.from, direction: 'out' })), b = points.get(jackKey({ ...cable.to, direction: 'in' }));
     return a && b ? [{ cable, a, b, path: cablePath(a, b), signal: signalOf(patch, cable.from.module, cable.from.jack) }] : [];
   });
-  const pointed = over && !held ? drawn.find(entry => entry.cable.id === over.id)?.cable : undefined;
+  const shown = picked ?? over, pointed = shown && !held ? drawn.find(entry => entry.cable.id === shown.id)?.cable : undefined;
   const start = held && points.get(jackKey(held)), home = layer.current?.parentElement?.getBoundingClientRect();
   const loose = start && pointer && home ? cablePath(start, { x: pointer.x - home.x, y: pointer.y - home.y }) : null;
   return (
@@ -46,7 +58,8 @@ export function Cables({ patch }: { patch: Patch }) {
       {/* The cables as the pointer feels them are under the jacks, and as the eye sees them over everything. */}
       <svg ref={layer} className="cables cables-felt" aria-hidden="true">
         {!held && drawn.map(({ cable, path }) => (
-          <path key={cable.id} className="cable-hit" d={path} onPointerMove={event => setOver({ id: cable.id, at: { x: event.clientX, y: event.clientY } })} onPointerLeave={() => setOver(null)} />
+          <path key={cable.id} className="cable-hit" d={path} onPointerMove={event => setOver({ id: cable.id, at: { x: event.clientX, y: event.clientY } })} onPointerLeave={() => setOver(null)}
+            onClick={event => setPicked({ id: cable.id, at: { x: event.clientX, y: event.clientY } })} />
         ))}
       </svg>
       <svg className="cables cables-seen" aria-hidden="true">
@@ -61,7 +74,7 @@ export function Cables({ patch }: { patch: Patch }) {
           <circle cx={start.x} cy={start.y} r="7" />
         </g>}
       </svg>
-      {pointed && over && <CableTip patch={patch} cable={pointed} at={over.at} />}
+      {pointed && shown && <CableTip patch={patch} cable={pointed} at={shown.at} pinned={shown === picked} onUnplug={() => { setPicked(null); setOver(null); store.edit(now => disconnect(now, pointed.id)); }} />}
     </>
   );
 }

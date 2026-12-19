@@ -24,6 +24,8 @@ function nudge(id: string, key: string) {
     if (key === 'ArrowUp') return module.row > 0 ? moveModule(patch, id, module.row - 1, at) : patch;
     return moveModule(patch, id, module.row + 1, at);
   });
+  // In another row it is drawn anew, and the keyboard would be left nowhere.
+  requestAnimationFrame(() => document.querySelector<HTMLElement>(`.mod[data-id="${CSS.escape(id)}"] .mod-grab`)?.focus());
 }
 
 // The jacks a module we do not have is known to have, from what is plugged into it.

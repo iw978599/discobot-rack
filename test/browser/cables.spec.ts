@@ -66,6 +66,21 @@ test('Clear cables can be undone', async ({ page }) => {
   await expect(cables(page)).toHaveCount(7);
 });
 
+test('one cable is unplugged by clicking it, and Escape leaves it in', async ({ page }) => {
+  const a = await middle(page, 'Sequencer Gate, output'), b = await middle(page, 'Envelope Gate, input');
+  const click = () => page.mouse.click((a.x + b.x) / 2, a.y + (38 + (b.x - a.x) * 0.085) * 0.75);
+  await click();
+  await expect(page.getByRole('dialog', { name: 'Cable' })).toContainText('Sequencer Gate to Envelope Gate');
+  await page.keyboard.press('Escape');
+  await expect(cables(page)).toHaveCount(7);
+  await click();
+  await page.getByRole('button', { name: 'Unplug' }).click();
+  await expect(cables(page)).toHaveCount(6);
+  await expect(page.locator('.cable-tip')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Undo' }).click();
+  await expect(cables(page)).toHaveCount(7);
+});
+
 test('pointing at a cable says what it carries', async ({ page }) => {
   const a = await middle(page, 'Sequencer Gate, output'), b = await middle(page, 'Envelope Gate, input');
   // The lowest point of a cubic is three quarters of the way to its control points.

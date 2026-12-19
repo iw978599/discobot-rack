@@ -87,6 +87,7 @@ test('a module moves with Alt and the arrow keys, and by dragging its name', asy
   expect(await names(page)).toEqual(['Oscillator', 'Sequencer', 'Filter', 'Envelope', 'Amplifier', 'Output']);
   await page.getByRole('button', { name: /^Sequencer, move/ }).press('Alt+ArrowDown');
   await expect(page.locator('.row')).toHaveCount(2);
+  await expect(page.getByRole('button', { name: /^Sequencer, move/ })).toBeFocused();
   const name = (await page.getByRole('button', { name: /^Sequencer, move/ }).boundingBox())!, first = (await page.locator('.mod').first().boundingBox())!;
   await page.mouse.move(name.x + 20, name.y + 10);
   await page.mouse.down();

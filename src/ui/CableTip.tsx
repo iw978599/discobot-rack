@@ -12,7 +12,8 @@ function nameOf(patch: Patch, ref: JackRef, side: 'inputs' | 'outputs'): string 
 }
 
 // What the cable under the pointer is carrying, drawn and in words.
-export function CableTip({ patch, cable, at }: { patch: Patch; cable: PatchCable; at: Point }) {
+// `pinned` is a cable that was clicked: it stays until something else is, and can be unplugged.
+export function CableTip({ patch, cable, at, pinned, onUnplug }: { patch: Patch; cable: PatchCable; at: Point; pinned: boolean; onUnplug: () => void }) {
   const { run } = useSound(), canvas = useRef<HTMLCanvasElement>(null), [words, setWords] = useState('');
   useEffect(() => {
     host.watchCable(cable.id);
@@ -33,12 +34,13 @@ export function CableTip({ patch, cable, at }: { patch: Patch; cable: PatchCable
     frame = requestAnimationFrame(draw);
     return () => cancelAnimationFrame(frame);
   }, [run, cable.id]);
-  const left = Math.max(8, Math.min(at.x + 16, window.innerWidth - 262)), top = Math.max(8, Math.min(at.y + 18, window.innerHeight - 150));
+  const left = Math.max(8, Math.min(at.x + 16, window.innerWidth - 262)), top = Math.max(8, Math.min(at.y + 18, window.innerHeight - 210));
   return (
-    <div className="tip cable-tip" style={{ left, top }}>
+    <div className={`tip cable-tip${pinned ? ' cable-pinned' : ''}`} style={{ left, top }} {...(pinned ? { role: 'dialog', 'aria-label': 'Cable' } : {})}>
       <strong>{nameOf(patch, cable.from, 'outputs')} to {nameOf(patch, cable.to, 'inputs')}</strong>
       {run !== 'stopped' && <canvas ref={canvas} width="220" height="56" />}
       <p>{words}</p>
+      {pinned ? <button type="button" className="main" onClick={onUnplug}>Unplug</button> : <p className="cable-hint">Click it to unplug it.</p>}
     </div>
   );
 }

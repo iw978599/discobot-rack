@@ -1,23 +1,14 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import { fileName, readText } from '../patch/files.ts';
 import { openingPatch } from '../patch/opening.ts';
 import { setName } from '../patch/ops.ts';
 import type { Patch } from '../patch/types.ts';
+import { Dialog } from './Dialog.tsx';
 import { Menu, MenuItem } from './Menu.tsx';
 import { library } from './start.ts';
 import { store, usePatchStore } from './store.ts';
 
 const NOT_SAVED = 'This browser could not save the patch. Use Export file to keep it.';
-
-function Dialog({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
-  const box = useRef<HTMLDialogElement>(null);
-  useEffect(() => { if (!box.current!.open) box.current!.showModal(); }, []);
-  return (
-    <dialog ref={box} aria-label={title} onClose={onClose} onClick={event => { if (event.target === event.currentTarget) event.currentTarget.close(); }}>
-      <div className="dialog-in"><h2>{title}</h2>{children}</div>
-    </dialog>
-  );
-}
 
 function save() {
   const { patch } = store, id = library.save(patch);

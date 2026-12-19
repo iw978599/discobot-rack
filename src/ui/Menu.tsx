@@ -7,7 +7,7 @@ export function Menu({ label, button, className = '', children }: MenuProps) {
   const [open, setOpen] = useState(false), root = useRef<HTMLDivElement>(null), opener = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     if (!open) return;
-    root.current?.querySelector<HTMLElement>('[role="menuitem"]')?.focus();
+    root.current?.querySelector<HTMLElement>('[role="menuitem"]:not(:disabled)')?.focus();
     const away = (event: PointerEvent) => { if (!root.current?.contains(event.target as Node)) setOpen(false); };
     window.addEventListener('pointerdown', away);
     return () => window.removeEventListener('pointerdown', away);
@@ -19,7 +19,7 @@ export function Menu({ label, button, className = '', children }: MenuProps) {
       if (event.key === 'Escape') { event.stopPropagation(); close(); }
       if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
       event.preventDefault();
-      const items = [...root.current!.querySelectorAll<HTMLElement>('[role="menuitem"]')], at = items.indexOf(document.activeElement as HTMLElement);
+      const items = [...root.current!.querySelectorAll<HTMLElement>('[role="menuitem"]:not(:disabled)')], at = items.indexOf(document.activeElement as HTMLElement);
       items[(at + (event.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length]?.focus();
     }}>
       <button ref={opener} type="button" aria-label={label} aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(!open)}>{button}</button>

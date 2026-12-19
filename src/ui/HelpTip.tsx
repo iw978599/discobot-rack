@@ -1,9 +1,10 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { ModuleDef } from '../engine/types.ts';
 import { defOf } from '../patch/ops.ts';
+import { place } from './place.ts';
 import { store } from './store.ts';
 
-const WAIT_MS = 400, GAP = 10;
+const WAIT_MS = 400;
 
 interface Help { target: HTMLElement; title: string; lines: string[]; beside: boolean }
 
@@ -12,7 +13,7 @@ function helpFor(element: Element | null): Help | null {
   const panel = element?.closest<HTMLElement>('.mod');
   const def = defOf(store.patch.modules.find(module => module.id === panel?.dataset.id)?.type ?? '');
   // The panel's own buttons and lists say what they do themselves.
-  if (!panel || !def || element!.closest('.menu, .about-button') || panel.querySelector('.about')) return null;
+  if (!panel || !def || element!.closest('.menu, .about-button') || panel.querySelector('.about') || document.querySelector('.tour')) return null;
   const part = element!.closest<HTMLElement>('[data-help]');
   if (part) {
     const [kind, id] = part.dataset.help!.split(':'), list = kind === 'knob' ? def.knobs : kind === 'in' ? def.inputs : def.outputs;
@@ -20,18 +21,6 @@ function helpFor(element: Element | null): Help | null {
     if (found) return { target: part, title: found.label, lines: [found.help], beside: false };
   }
   return { target: panel, title: def.name, lines: [def.help, def.tryThis, ...(def.credit ? [def.credit] : [])], beside: true };
-}
-
-// Puts a box next to its target, never over it.
-function place(tip: HTMLElement, { target, beside }: Help) {
-  const a = target.getBoundingClientRect(), w = tip.offsetWidth, h = tip.offsetHeight, W = window.innerWidth, H = window.innerHeight;
-  const fit = (value: number, size: number, room: number) => Math.max(8, Math.min(value, room - size - 8));
-  let left = fit(a.x + a.width / 2 - w / 2, w, W), top = a.y - h - GAP;
-  if (beside && a.right + GAP + w < W) { left = a.right + GAP; top = fit(a.y, h, H); }
-  else if (beside && a.x - GAP - w > 0) { left = a.x - GAP - w; top = fit(a.y, h, H); }
-  else if (top < 8) top = a.bottom + GAP;
-  tip.style.left = `${left}px`;
-  tip.style.top = `${top}px`;
 }
 
 export function HelpTip() {
@@ -69,7 +58,7 @@ export function HelpTip() {
       document.documentElement.removeEventListener('pointerleave', hide);
     };
   }, []);
-  useLayoutEffect(() => { if (help && tip.current) place(tip.current, help); }, [help]);
+  useLayoutEffect(() => { if (help && tip.current) place(tip.current, help.target, help.beside); }, [help]);
   if (!help) return null;
   return (
     <div ref={tip} className="tip" role="tooltip">
@@ -84,7 +73,7 @@ export function About({ def, onClose }: { def: ModuleDef; onClose: () => void })
   const box = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const opener = document.activeElement as HTMLElement | null, element = box.current!;
-    place(element, { target: element.closest<HTMLElement>('.mod')!, title: '', lines: [], beside: true });
+    place(element, element.closest('.mod')!, true);
     element.focus();
     const away = (event: PointerEvent) => { if (!element.contains(event.target as Node)) onClose(); };
     const key = (event: KeyboardEvent) => { if (event.key === 'Escape') { event.preventDefault(); onClose(); opener?.focus(); } };

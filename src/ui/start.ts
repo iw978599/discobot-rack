@@ -12,3 +12,9 @@ export const library = new PatchLibrary(shelf());
 
 // The rack the page opens with: the one that was there last time, or the basic voice.
 export const opening = () => library.loadCurrent() ?? openingPatch();
+
+// Whether the tour has been offered in this browser. One that keeps nothing is not asked every time:
+// it is told no.
+const OFFERED = 'discobot-rack:tour-offered';
+export function wasOffered(): boolean { try { return window.localStorage.getItem(OFFERED) !== null; } catch { return true; } }
+export function noteOffered(): void { try { window.localStorage.setItem(OFFERED, '1'); } catch { /* asked again next time */ } }

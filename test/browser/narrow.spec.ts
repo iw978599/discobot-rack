@@ -20,7 +20,7 @@ test('a knob turns under a finger', async ({ page }) => {
   expect(Number(await knob.getAttribute('aria-valuenow'))).toBeGreaterThan(70);
 });
 
-for (const width of [720, 1060]) test(`the top bar fits at ${width}`, async ({ page }) => {
+for (const width of [720, 1240]) test(`the top bar fits at ${width}`, async ({ page }) => {
   await page.setViewportSize({ width, height: 700 });
   const ends = await page.locator('.top > *').evaluateAll(list => list.map(element => element.getBoundingClientRect().right));
   expect(Math.max(...ends)).toBeLessThanOrEqual(width);

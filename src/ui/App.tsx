@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { AddModule } from './AddModule.tsx';
+import { Guide } from './Guide.tsx';
 import { HelpTip } from './HelpTip.tsx';
 import { Notice } from './Notice.tsx';
 import { Rack } from './Rack.tsx';
@@ -45,6 +46,7 @@ export function App() {
       <Notice />
       <div className="below"><Rack />{adding && <AddModule onClose={() => { setAdding(false); document.querySelector<HTMLElement>('.add-button')?.focus(); }} />}</div>
       <HelpTip />
+      <Guide />
     </div>
   );
 }
