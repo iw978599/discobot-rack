@@ -1,0 +1,61 @@
+import { useEffect, useRef } from 'react';
+import type { ModuleDef } from '../engine/types.ts';
+import { STEP_MAX, STEP_MIN, sequencerData, type SequencerStep } from '../modules/sequencer.ts';
+import { noteName } from '../modules/describe.ts';
+import { setData } from '../patch/ops.ts';
+import type { PatchModule } from '../patch/types.ts';
+import { addScreen } from './drawLoop.ts';
+import { store } from './store.ts';
+
+export function Screen({ def, module }: { def: ModuleDef; module: PatchModule }) {
+  const canvas = useRef<HTMLCanvasElement>(null), latest = useRef(module);
+  latest.current = module;
+  useEffect(() => addScreen(canvas.current!, def, () => latest.current), [def]);
+  return (
+    <div className="screen">
+      <canvas ref={canvas} aria-hidden="true" />
+      {def.type === 'sequencer' && <Steps module={module} />}
+    </div>
+  );
+}
+
+// The sequencer's steps, laid over its drawing: dragged up and down, clicked on and off.
+function Steps({ module }: { module: PatchModule }) {
+  const { steps } = sequencerData(module.data), drag = useRef<{ y: number; volts: number; moved: boolean } | null>(null);
+  const set = (index: number, change: Partial<SequencerStep>, run?: string) => store.edit(patch => {
+    const now = sequencerData(patch.modules.find(entry => entry.id === module.id)?.data).steps;
+    return setData(patch, module.id, { steps: now.map((step, at) => (at === index ? { ...step, ...change } : step)) });
+  }, run);
+  return (
+    <div className="steps">
+      {steps.map((step, index) => {
+        const run = `${module.id}.step${index}`, semitones = (by: number) => set(index, { volts: step.volts + by / 12 }, run);
+        return (
+          <div key={index} className="step" role="slider" tabIndex={0} aria-label={`Sequencer step ${index + 1}`} aria-orientation="vertical"
+            aria-valuemin={STEP_MIN * 12} aria-valuemax={STEP_MAX * 12} aria-valuenow={Math.round(step.volts * 12)} aria-valuetext={`${noteName(step.volts)}${step.on ? '' : ', off'}`}
+            onPointerDown={event => {
+              if (event.button !== 0) return;
+              event.currentTarget.setPointerCapture(event.pointerId);
+              drag.current = { y: event.clientY, volts: step.volts, moved: false };
+            }}
+            onPointerMove={event => {
+              const start = drag.current;
+              if (!start || (!start.moved && Math.abs(event.clientY - start.y) < 4)) return;
+              start.moved = true;
+              set(index, { volts: start.volts + (start.y - event.clientY) / event.currentTarget.clientHeight * (STEP_MAX - STEP_MIN) }, run);
+            }}
+            onPointerUp={() => { if (drag.current && !drag.current.moved) set(index, { on: !step.on }); drag.current = null; }}
+            onPointerCancel={() => { drag.current = null; }}
+            onKeyDown={event => {
+              if (event.altKey || event.ctrlKey || event.metaKey) return;
+              const by = { ArrowUp: 1, ArrowRight: 1, ArrowDown: -1, ArrowLeft: -1, PageUp: 12, PageDown: -12 }[event.key];
+              if (by) { event.preventDefault(); semitones(by); }
+              if (event.key === 'Enter') { event.preventDefault(); set(index, { on: !step.on }); }
+            }}>
+            <span>{noteName(step.volts)}</span>
+          </div>
+        );
+      })}
+    </div>
+  );
+}

@@ -107,7 +107,7 @@ test('a pause, or another knob, starts a new step', () => {
   history.push(setKnob(history.current, 'm3', 'cutoff', 700), 'a', 0);
   history.push(setKnob(history.current, 'm3', 'cutoff', 800), 'a', 2000);
   history.push(setKnob(history.current, 'm3', 'peak', 0.9), 'b', 2010);
-  assert.equal(by(history.undo(), 'm3').knobs.peak, undefined);
+  assert.equal(by(history.undo(), 'm3').knobs.peak, 0.3);
   assert.equal(by(history.undo(), 'm3').knobs.cutoff, 700);
 });
 
