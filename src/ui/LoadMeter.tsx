@@ -15,5 +15,5 @@ export function LoadMeter() {
 
 export function StrainNotice() {
   const { patch } = usePatchStore(), worst = useMemo(() => heaviest(patch, MODULES), [patch]);
-  return <p>Too much for this computer.{worst ? ` ${worst.name} is the heaviest module.` : ''}</p>;
+  return <p className="warn">Too much for this computer.{worst ? ` ${worst.name} is the heaviest module.` : ''}</p>;
 }

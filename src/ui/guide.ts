@@ -44,8 +44,9 @@ export const HELP: Array<{ title: string; lines: Array<[what: string, how: strin
   { title: 'Modules', lines: [
     ['Add', 'Add module, at the top. Search by name or by what it does.'],
     ['Move', 'Drag its name, or press Alt and the arrow keys on it.'],
-    ['Copy or remove', 'The three dots on its panel.'],
+    ['Copy or remove', 'The small arrow on its panel.'],
     ['Find out more', 'Point at any part of it, or press its question mark.'],
+    ['The lamps', 'Each output has one, which glows with what is coming out of it.'],
   ] },
   { title: 'What the colours mean', lines: [
     ['Sound, red', 'What you hear.'],

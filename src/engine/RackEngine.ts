@@ -22,6 +22,8 @@ interface Slot {
   inputs: Float64Array; outputs: Float64Array;
   knobs: Float64Array; targets: Float64Array; gliding: boolean;
   connected: Uint8Array;
+  // The furthest from 0 V each output has been since the lamps last asked.
+  peaks: Float64Array;
   data: string;
   removed: boolean;
   // For an output module: how far Right has taken over from the copy of Left.
@@ -85,7 +87,7 @@ export class RackEngine {
           processor: def.create({ sampleRate: this.sampleRate, seed: seedFor(patch.seed, module.id), transport: this.transport }),
           inputs: new Float64Array(def.inputs.length), outputs: new Float64Array(def.outputs.length),
           knobs: new Float64Array(def.knobs.length), targets: new Float64Array(def.knobs.length),
-          connected: new Uint8Array(def.inputs.length),
+          connected: new Uint8Array(def.inputs.length), peaks: new Float64Array(def.outputs.length),
         };
       } else before.delete(module.id);
       for (let index = 0; index < def.knobs.length; index++) {
@@ -161,6 +163,15 @@ export class RackEngine {
     return this.slots.find(slot => slot.id === moduleId && !slot.removed)?.processor.view?.(target) ?? 0;
   }
 
+  // How lively each output has been, in volts, since this was last asked.
+  levels(moduleId: string, target: Float32Array): number {
+    const peaks = this.slots.find(slot => slot.id === moduleId && !slot.removed)?.peaks;
+    if (!peaks) return 0;
+    target.set(peaks);
+    peaks.fill(0);
+    return peaks.length;
+  }
+
   watchCable(cableId: string | null): void {
     if (cableId === this.watching) return;
     this.watching = cableId;
@@ -213,7 +224,9 @@ export class RackEngine {
         const outputs = slot.outputs;
         for (let index = 0; index < outputs.length; index++) {
           const volts = outputs[index];
-          outputs[index] = volts > MAX_VOLTS ? MAX_VOLTS : volts < -MAX_VOLTS ? -MAX_VOLTS : volts === volts ? volts : 0;
+          const safe = outputs[index] = volts > MAX_VOLTS ? MAX_VOLTS : volts < -MAX_VOLTS ? -MAX_VOLTS : volts === volts ? volts : 0;
+          const far = safe < 0 ? -safe : safe;
+          if (far > slot.peaks[index]) slot.peaks[index] = far;
         }
       }
       if (this.watchWire) {

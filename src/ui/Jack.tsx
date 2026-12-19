@@ -13,6 +13,7 @@ export function Jack({ module, moduleName, jack, direction }: JackProps) {
       aria-label={`${moduleName} ${jack.label}, ${direction === 'in' ? 'input' : 'output'}`} aria-description={jack.help} aria-pressed={state === 'held'} {...handlers}>
       <span>{jack.label}</span>
       <i />
+      {direction === 'out' && <b className="lamp" />}
     </button>
   );
 }

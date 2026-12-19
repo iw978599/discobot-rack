@@ -39,15 +39,15 @@ function Picture({ def }: { def: ModuleDef }) {
 
 // At the end of the last row, or on a new one if that would put it out of sight.
 function add(type: string) {
-  const rows = [...document.querySelectorAll<HTMLElement>('.row')], last = rows.at(-1), room = (document.querySelector('.rack-scroll')?.clientWidth ?? 0) - 48;
-  const wide = last ? [...last.children].reduce((sum, child) => sum + (child as HTMLElement).offsetWidth + 6, 0) : 0;
-  const row = last && wide + MODULES[type].width > Math.max(room, 1272) ? rows.length : undefined;
+  const rows = [...document.querySelectorAll<HTMLElement>('.row')], last = rows.at(-1), room = (document.querySelector('.rack-scroll')?.clientWidth ?? 0) - 80;
+  const wide = last ? [...last.children].reduce((sum, child) => sum + (child as HTMLElement).offsetWidth + 3, 0) : 0;
+  const row = last && wide + MODULES[type].width > Math.max(room, 1255) ? rows.length : undefined;
   let id = '';
   store.edit(patch => { const added = addModule(patch, type, row); id = added.id; return added.patch; });
   requestAnimationFrame(() => {
     const panel = document.querySelector<HTMLElement>(`.mod[data-id="${CSS.escape(id)}"]`), calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     panel?.scrollIntoView({ block: 'nearest', inline: 'center', behavior: calm ? 'auto' : 'smooth' });
-    panel?.animate([{ outline: '3px solid #ffb000', outlineOffset: '0px' }, { outline: '3px solid #ffb00000', outlineOffset: '6px' }], { duration: 1200, easing: 'ease-out' });
+    panel?.animate([{ outline: '3px solid #ffb000', outlineOffset: '-3px' }, { outline: '3px solid #ffb00000', outlineOffset: '-3px' }], { duration: 1200, easing: 'ease-out' });
   });
 }
 

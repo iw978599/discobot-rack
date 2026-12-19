@@ -5,9 +5,6 @@ import { useKnobInteraction } from './useKnobInteraction.ts';
 
 interface KnobProps { def: KnobDef; module: string; value: number; onChange: (value: number) => void }
 
-// The travel is three quarters of a turn round a circle 19 across.
-const ARC = 2 * Math.PI * 19 * 0.75;
-
 export const Knob = memo(function Knob({ def, module, value, onChange }: KnobProps) {
   // Where the hand left it, which is finer than the value says.
   const [held, setHeld] = useState(() => positionOf(def, value));
@@ -18,8 +15,6 @@ export const Knob = memo(function Knob({ def, module, value, onChange }: KnobPro
     onChange(valueAt(def, next));
   }, false, undefined, positionOf(def, def.default), def.options ? 90 : 150);
   const shown = showKnob(def, value), name = `${module} ${def.label}`;
-  // From the middle for a knob that goes both ways, else from the left.
-  const middle = def.min < 0 && !def.options ? positionOf(def, 0) : 0, from = Math.min(middle, position), long = Math.abs(position - middle);
   const enter = () => {
     if (typed === null) return;
     const next = readKnob(def, typed);
@@ -31,10 +26,9 @@ export const Knob = memo(function Knob({ def, module, value, onChange }: KnobPro
       <div className="knob-turn" {...interaction} role="slider" tabIndex={0} aria-label={name} aria-description={def.help} aria-orientation="vertical"
         aria-valuemin={def.min} aria-valuemax={def.max} aria-valuenow={value} aria-valuetext={shown}>
         <svg viewBox="0 0 44 44" aria-hidden="true">
-          <circle className="knob-track" cx="22" cy="22" r="19" strokeDasharray={`${ARC} 200`} />
-          <circle className="knob-value" cx="22" cy="22" r="19" strokeDasharray={`0 ${from * ARC} ${long * ARC} 200`} />
-          <circle className="knob-cap" cx="22" cy="22" r="14" />
-          <line x1="22" y1="20" x2="22" y2="11" transform={`rotate(${position * 270 - 135} 22 22)`} />
+          <circle className="knob-rim" cx="22" cy="22" r="20" />
+          <circle className="knob-cap" cx="22" cy="22" r="16" />
+          <g transform={`rotate(${position * 300 - 150} 22 22)`}><line x1="22" y1="22" x2="22" y2="9" /><circle className="knob-tip" cx="22" cy="10.5" r="2.5" /></g>
         </svg>
       </div>
       <span className="knob-label">{def.label}</span>

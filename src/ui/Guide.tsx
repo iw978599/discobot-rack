@@ -11,7 +11,6 @@ function HelpDialog() {
       <p className="help-lead">Sound is made by one module, shaped by others, and heard at the Output. The cables decide the order.</p>
       <div className="dialog-buttons help-buttons">
         <button type="button" className="main" autoFocus onClick={() => showGuide('tour')}>Take the tour</button>
-        <button type="button" onClick={() => showGuide(null)}>Close</button>
       </div>
       <div className="help-parts">
         {HELP.map(part => (
@@ -62,13 +61,13 @@ function Tour() {
     <>
       <div ref={ring} className="tour-ring" hidden />
       <div ref={box} className="tip tour" role="dialog" aria-label="Tour" aria-describedby="tour-text">
+        <span className="tour-count">Step {at + 1} of {steps.length}</span>
         <strong>{step.title}</strong>
         <p id="tour-text" aria-live="polite">{step.text}</p>
         <div className="tour-buttons">
-          <span>{at + 1} of {steps.length}</span>
-          {!last && <button type="button" onClick={close}>End tour</button>}
-          {at > 0 && <button type="button" onClick={() => setAt(at - 1)}>Back</button>}
-          <button type="button" className="main" onClick={() => { if (last) close(); else setAt(at + 1); }}>{last ? 'Finish' : 'Next'}</button>
+          {!last && <button type="button" className="skip" onClick={close}>Skip</button>}
+          <button type="button" disabled={at === 0} onClick={() => setAt(at - 1)}>Back</button>
+          <button type="button" className="main" onClick={() => { if (last) close(); else setAt(at + 1); }}>{last ? 'Done' : 'Next'}</button>
         </div>
       </div>
     </>

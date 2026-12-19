@@ -5,7 +5,8 @@ export function Dialog({ title, onClose, wide, children }: { title: string; onCl
   useEffect(() => { if (!box.current!.open) box.current!.showModal(); }, []);
   return (
     <dialog ref={box} className={wide ? 'wide' : undefined} aria-label={title} onClose={onClose} onClick={event => { if (event.target === event.currentTarget) event.currentTarget.close(); }}>
-      <div className="dialog-in"><h2>{title}</h2>{children}</div>
+      <div className="dialog-head"><h2>{title}</h2><button type="button" onClick={() => box.current!.close()}>Close</button></div>
+      <div className="dialog-in">{children}</div>
     </dialog>
   );
 }

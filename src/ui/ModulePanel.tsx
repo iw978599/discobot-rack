@@ -2,6 +2,7 @@ import { memo, useCallback, useState, type CSSProperties, type PointerEvent } fr
 import { defOf, duplicateModule, moveModule, removeModule, setKnob } from '../patch/ops.ts';
 import type { PatchModule } from '../patch/types.ts';
 import { About } from './HelpTip.tsx';
+import { JOBS } from './findModules.ts';
 import { Jack } from './Jack.tsx';
 import { Knob } from './Knob.tsx';
 import { Menu, MenuItem } from './Menu.tsx';
@@ -46,9 +47,10 @@ export const ModulePanel = memo(function ModulePanel({ module, dragged, onGrab }
         <button type="button" className="mod-grab" aria-label={`${name}, move with Alt and the arrow keys`} aria-description={def?.help} onPointerDown={event => onGrab(event, id)}
           onKeyDown={event => { if (event.altKey && event.key.startsWith('Arrow')) { event.preventDefault(); nudge(id, event.key); } }}>
           <span className="mod-name">{name}</span>
+          {def && <span className="mod-job">{JOBS.find(([job]) => job === def.job)![1]}</span>}
         </button>
         {def && <button type="button" className="about-button" aria-label={`About ${name}`} onPointerDown={event => { if (about) event.stopPropagation(); }} onClick={() => setAbout(!about)}>?</button>}
-        <Menu label={`${name} menu`} button={<svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="4" cy="10" r="1.8" /><circle cx="10" cy="10" r="1.8" /><circle cx="16" cy="10" r="1.8" /></svg>}>
+        <Menu label={`${name} menu`} button={<svg className="icon" viewBox="0 0 10 10" aria-hidden="true"><path d="M0 3h10L5 8z" /></svg>}>
           {close => <>
             {def && <MenuItem onPick={() => { close(); store.edit(patch => duplicateModule(patch, id).patch); }}>Duplicate</MenuItem>}
             <MenuItem onPick={() => { close(); store.edit(patch => removeModule(patch, id)); }}>Remove</MenuItem>

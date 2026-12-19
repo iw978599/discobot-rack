@@ -17,11 +17,11 @@ test('opens with the six basic modules', async ({ page }) => {
 });
 
 test('the space bar plays after a button was clicked, and presses one reached by Tab', async ({ page }) => {
-  await page.getByRole('button', { name: 'Add module' }).click();
+  await page.getByRole('button', { name: 'Add module', exact: true }).click();
   await page.locator('.add-item').first().click();
   await expect(page.locator('.mod')).toHaveCount(7);
   await page.keyboard.press('Space');
-  await expect(page.getByRole('button', { name: 'Stop' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Stop', exact: true })).toBeVisible();
   await expect(page.locator('.mod')).toHaveCount(7);
   await page.keyboard.press('Tab');
   await page.keyboard.press('Space');
@@ -29,18 +29,18 @@ test('the space bar plays after a button was clicked, and presses one reached by
 });
 
 test('Play makes sound, and Stop ends it', async ({ page }) => {
-  await page.getByRole('button', { name: 'Play' }).click();
+  await page.getByRole('button', { name: 'Play', exact: true }).click();
   await expect.poll(() => heard(page)).toBeGreaterThan(20);
-  await page.getByRole('button', { name: 'Stop' }).click();
-  await expect(page.getByRole('button', { name: 'Play' })).toBeVisible();
+  await page.getByRole('button', { name: 'Stop', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Play', exact: true })).toBeVisible();
 });
 
 test('the space bar plays and stops, but not while typing', async ({ page }) => {
   await page.keyboard.press('Space');
-  await expect(page.getByRole('button', { name: 'Stop' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Stop', exact: true })).toBeVisible();
   await page.getByRole('textbox', { name: 'Filter Cutoff value' }).click();
   await page.keyboard.press('Space');
-  await expect(page.getByRole('button', { name: 'Stop' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Stop', exact: true })).toBeVisible();
 });
 
 test('a knob turns by drag, keys and typing, and Undo puts it back', async ({ page }) => {
@@ -52,7 +52,7 @@ test('a knob turns by drag, keys and typing, and Undo puts it back', async ({ pa
   await page.mouse.move(box.x + box.width / 2, box.y - 40, { steps: 8 });
   await page.mouse.up();
   await expect(value).toHaveValue(/kHz/);
-  await page.getByRole('button', { name: 'Undo' }).click();
+  await page.getByRole('button', { name: 'Undo', exact: true }).click();
   await expect(value).toHaveValue('600 Hz');
   await cutoff.press('ArrowUp');
   await expect(value).not.toHaveValue('600 Hz');
@@ -77,7 +77,7 @@ test('a removed module comes back with Undo, cables and all', async ({ page }) =
   await page.getByRole('menuitem', { name: 'Remove' }).click();
   await expect(page.locator('.mod[data-type="filter"]')).toHaveCount(0);
   await expect(page.locator('.cable')).toHaveCount(4);
-  await page.getByRole('button', { name: 'Undo' }).click();
+  await page.getByRole('button', { name: 'Undo', exact: true }).click();
   expect(await names(page)).toContain('Filter');
   await expect(page.locator('.cable')).toHaveCount(7);
 });

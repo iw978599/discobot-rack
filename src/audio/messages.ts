@@ -12,7 +12,7 @@ export type ToWorklet =
 
 export interface CableView { values: Float32Array; facts: Facts }
 export type FromWorklet =
-  | { type: 'views'; views: Record<string, Float32Array>; cable: CableView | null }
+  | { type: 'views'; views: Record<string, Float32Array>; levels: Record<string, Float32Array>; cable: CableView | null }
   | { type: 'load'; load: number };
 
 // The audio thread's side: the engine, and the modules whose numbers the page wants.
@@ -30,13 +30,15 @@ export function handle(receiver: Receiver, message: ToWorklet): void {
 
 const scratch = new Float32Array(1024);
 export function readViews({ engine, visible }: Receiver): FromWorklet {
-  const views: Record<string, Float32Array> = {};
+  const views: Record<string, Float32Array> = {}, levels: Record<string, Float32Array> = {};
   for (const id of visible) {
     const count = engine.view(id, scratch);
     if (count > 0) views[id] = scratch.slice(0, count);
+    const outputs = engine.levels(id, scratch);
+    if (outputs > 0) levels[id] = scratch.slice(0, outputs);
   }
   const count = engine.watched(scratch);
-  return { type: 'views', views, cable: count > 0 ? { values: scratch.slice(0, count), facts: engine.watchedFacts() } : null };
+  return { type: 'views', views, levels, cable: count > 0 ? { values: scratch.slice(0, count), facts: engine.watchedFacts() } : null };
 }
 
 // The modules whose last numbers mean nothing in a new patch: gone, or now another kind under the same id.

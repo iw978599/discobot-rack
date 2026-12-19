@@ -4,7 +4,7 @@ import { trace } from './draw.ts';
 import { Approach, Edge, Trace, amount } from './parts.ts';
 
 export const sampleHold: ModuleDef = {
-  type: 'sample-hold', name: 'Sample and hold', job: 'move', width: 190,
+  type: 'sample-hold', name: 'Sample and hold', job: 'move', width: 216,
   help: 'Catches a voltage each time it is triggered and keeps it until the next. With In empty, it catches random ones.',
   tryThis: 'Try it into a filter, triggered by a clock, for a bubbling robot.',
   knobs: [amount('glide', 'Glide', 'Slides to each new value in place of jumping.', 0)],

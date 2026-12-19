@@ -36,7 +36,7 @@ export function PatchMenu({ label, before, after }: { label: string; before?: (s
   const nameIt = () => { setKept(library.list()); setNewName(patch.name); setOpen('save'); };
   return (
     <>
-      <Menu label={label} button={label} className="patch-menu">
+      <Menu label={label} button={<>{label}<svg className="icon down" viewBox="0 0 10 10" aria-hidden="true"><path d="M0 3h10L5 8z" /></svg></>} className="patch-menu">
         {shut => {
           const item = (words: string, pick: () => void) => <MenuItem onPick={() => { shut(); pick(); }}>{words}</MenuItem>;
           return <>
@@ -77,7 +77,6 @@ export function PatchMenu({ label, before, after }: { label: string; before?: (s
             </li>
           ))}
         </ul>}
-        <div className="dialog-buttons"><button type="button" onClick={close}>Close</button></div>
       </Dialog>}
     </>
   );

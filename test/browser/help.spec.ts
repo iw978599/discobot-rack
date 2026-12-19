@@ -44,7 +44,7 @@ test('the question mark opens everything about a module', async ({ page }) => {
 });
 
 test('a module is found by what it does and added to the rack', async ({ page }) => {
-  await page.getByRole('button', { name: 'Add module' }).click();
+  await page.getByRole('button', { name: 'Add module', exact: true }).click();
   const search = page.getByRole('searchbox');
   await expect(search).toBeFocused();
   await expect(page.locator('.add-item')).toHaveCount(28);
@@ -58,13 +58,13 @@ test('a module is found by what it does and added to the rack', async ({ page })
 });
 
 test('the computer keyboard plays a Keyboard, and losing the window lets go', async ({ page }) => {
-  await page.getByRole('button', { name: 'Add module' }).click();
+  await page.getByRole('button', { name: 'Add module', exact: true }).click();
   await page.locator('.add-item', { hasText: 'Keyboard' }).first().click();
   await page.keyboard.press('Escape');
   const keys = page.locator('.keys');
   await page.keyboard.down('a');
   await expect(keys).toHaveAttribute('data-held', '1');
-  await expect(page.getByRole('button', { name: 'Stop' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Stop', exact: true })).toBeVisible();
   await page.evaluate(() => window.dispatchEvent(new Event('blur')));
   await expect(keys).toHaveAttribute('data-held', '0');
   await page.keyboard.up('a');

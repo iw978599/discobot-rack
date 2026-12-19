@@ -25,6 +25,7 @@ export class AudioHost {
   private visible: string[] = [];
   private watching: string | null = null;
   private views = new Map<string, Float32Array>();
+  private levels: Record<string, Float32Array> = {};
   private cable: CableView | null = null;
   private listeners = new Set<() => void>();
   // Notes played before the sound is ready, kept for when it is.
@@ -48,6 +49,7 @@ export class AudioHost {
       node.port.onmessage = ({ data }: MessageEvent<FromWorklet>) => {
         if (data.type === 'load') { this.load = data.load; this.strained = this.strain.push(data.load); this.changed(); return; }
         for (const [id, view] of Object.entries(data.views)) this.views.set(id, view);
+        this.levels = data.levels;
         this.cable = data.cable;
       };
       node.onprocessorerror = () => { this.state = 'failed'; this.node = null; this.context = null; void context.close(); this.changed(); };
@@ -127,5 +129,7 @@ export class AudioHost {
     this.send({ type: 'watch', cable: id });
   }
   viewOf(id: string): Float32Array { return this.views.get(id) ?? NOTHING; }
+  // How lively each of a module's outputs is now, in volts.
+  levelsOf(id: string): Float32Array { return this.run === 'stopped' ? NOTHING : this.levels[id] ?? NOTHING; }
   cableView(): CableView | null { return this.cable; }
 }

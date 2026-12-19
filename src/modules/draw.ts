@@ -6,13 +6,15 @@ type C = CanvasRenderingContext2D;
 
 // f takes 0 to 1 across the screen and gives -1 (bottom) to 1 (top).
 export function line(c: C, w: number, h: number, f: (x: number) => number, colour = AMBER, width = 2.5): void {
-  c.strokeStyle = colour; c.lineWidth = width; c.lineJoin = 'round';
+  c.strokeStyle = colour; c.lineJoin = 'round';
   c.beginPath();
   for (let x = 0; x <= w; x += 2) {
     const y = h / 2 - Math.max(-1, Math.min(1, f(x / w))) * (h / 2 - 6);
     if (x) c.lineTo(x, y); else c.moveTo(x, y);
   }
-  c.stroke();
+  // A wide faint stroke under the line is its glow, and costs far less than a blur.
+  c.save(); c.globalAlpha = 0.16; c.lineWidth = width * 3.6; c.stroke(); c.restore();
+  c.lineWidth = width; c.stroke();
 }
 export function dot(c: C, x: number, y: number, r: number, colour = AMBER): void {
   c.fillStyle = colour; c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2); c.fill();

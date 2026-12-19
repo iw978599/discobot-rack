@@ -15,6 +15,7 @@ const DEFS: Record<string, ModuleDef> = {
   counter: fake('counter', [], [jack('out')], [], () => { let n = 0; return { process: (_i, o) => { o[0] = (n++ % 48000) / 48000; }, view: (t) => { t[0] = n; return 1; } }; }),
   gain: fake('gain', [jack('in'), jack('in2')], [jack('out')], [knob('g', 1)], () => ({ process: (i, o, k) => { o[0] = (i[0] + i[1]) * k[0]; } })),
   listen: fake('listen', [jack('in', 'move')], [], [], () => { let first = -1, n = 0; return { process: (i) => { if (i[0] > 0.5 && first < 0) first = n; n++; }, view: (t) => { t[0] = first; return 1; } }; }),
+  blip: fake('blip', [], [jack('out', 'gate')], [], () => { let n = 0; return { process: (_i, o) => { o[0] = n++ === 100 ? -9 : 0; } }; }),
   bad: fake('bad', [], [jack('out')], [], () => ({ process: (_i, o) => { o[0] = NaN; } })),
   beat: fake('beat', [], [], [], (c) => ({ process: () => {}, view: (t) => { t[0] = c.transport.beat; return 1; } })),
   output: fake('output', [jack('left'), jack('right')], [], [], () => ({ process: () => {} })),
@@ -130,4 +131,15 @@ test('a watched cable can be read', () => {
   assert.equal(t[511], 3);
   e.watchCable(null);
   assert.equal(e.watched(t), 0);
+});
+
+test("an output's lamp sees a pulse far shorter than the time between looks, once", () => {
+  const e = started(patch([mod('s', 'blip')])), t = new Float32Array(4);
+  render(e, 1600);
+  assert.equal(e.levels('s', t), 1);
+  assert.equal(t[0], 9);
+  render(e, 1600);
+  e.levels('s', t);
+  assert.equal(t[0], 0);
+  assert.equal(e.levels('nobody', t), 0);
 });

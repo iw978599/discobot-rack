@@ -44,25 +44,25 @@ test('a cable is plugged in and out from the keyboard', async ({ page }) => {
 test('an input takes one cable, and the new one replaces the old', async ({ page }) => {
   await drag(page, 'Sequencer Gate, output', await middle(page, 'Amplifier Move, input'));
   await expect(cables(page)).toHaveCount(7);
-  await page.getByRole('button', { name: 'Undo' }).click();
+  await page.getByRole('button', { name: 'Undo', exact: true }).click();
   await expect(cables(page)).toHaveCount(7);
 });
 
 test('a cable is lifted out of an input: dropped on nothing it is gone, on another input it moves, in one step', async ({ page }) => {
   await drag(page, 'Amplifier Move, input', { x: 20, y: 800 });
   await expect(cables(page)).toHaveCount(6);
-  await page.getByRole('button', { name: 'Undo' }).click();
+  await page.getByRole('button', { name: 'Undo', exact: true }).click();
   await expect(cables(page)).toHaveCount(7);
   await drag(page, 'Amplifier Move, input', await middle(page, 'Oscillator Shape, input'));
   await expect(cables(page)).toHaveCount(7);
-  await page.getByRole('button', { name: 'Undo' }).click();
-  await expect(page.getByRole('button', { name: 'Undo' })).toBeDisabled();
+  await page.getByRole('button', { name: 'Undo', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Undo', exact: true })).toBeDisabled();
 });
 
 test('Clear cables can be undone', async ({ page }) => {
   await page.getByRole('button', { name: 'Clear cables' }).click();
   await expect(cables(page)).toHaveCount(0);
-  await page.getByRole('button', { name: 'Undo' }).click();
+  await page.getByRole('button', { name: 'Undo', exact: true }).click();
   await expect(cables(page)).toHaveCount(7);
 });
 
@@ -74,10 +74,10 @@ test('one cable is unplugged by clicking it, and Escape leaves it in', async ({ 
   await page.keyboard.press('Escape');
   await expect(cables(page)).toHaveCount(7);
   await click();
-  await page.getByRole('button', { name: 'Unplug' }).click();
+  await page.getByRole('button', { name: 'Unplug', exact: true }).click();
   await expect(cables(page)).toHaveCount(6);
   await expect(page.locator('.cable-tip')).toHaveCount(0);
-  await page.getByRole('button', { name: 'Undo' }).click();
+  await page.getByRole('button', { name: 'Undo', exact: true }).click();
   await expect(cables(page)).toHaveCount(7);
 });
 

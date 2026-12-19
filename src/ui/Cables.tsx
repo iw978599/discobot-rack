@@ -65,7 +65,7 @@ export function Cables({ patch }: { patch: Patch }) {
       <svg className="cables cables-seen" aria-hidden="true">
         {drawn.map(({ cable, a, b, path, signal }) => (
           <g key={cable.id} className={`cable signal-${signal}${pointed && pointed.id !== cable.id ? ' cable-dim' : ''}`} data-cable={cable.id}>
-            <path className="cable-edge" d={path} /><path className="cable-line" d={path} />
+            <path className="cable-edge" d={path} /><path className="cable-line" d={path} /><path className="cable-shine" d={path} />
             <circle cx={a.x} cy={a.y} r="7" /><circle cx={b.x} cy={b.y} r="7" />
           </g>
         ))}

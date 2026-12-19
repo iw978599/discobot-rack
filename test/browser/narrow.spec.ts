@@ -38,7 +38,7 @@ test('what is not on the bar is in its menu', async ({ page }) => {
   await page.getByRole('menuitem', { name: 'Clear cables' }).tap();
   await expect(page.locator('.cable')).toHaveCount(0);
   await page.getByRole('button', { name: 'More', exact: true }).tap();
-  await page.getByRole('menuitem', { name: 'Undo' }).tap();
+  await page.getByRole('menuitem', { name: 'Undo', exact: true }).tap();
   await expect(page.locator('.cable')).toHaveCount(7);
 });
 

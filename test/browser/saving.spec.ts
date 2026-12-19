@@ -26,7 +26,7 @@ test('a patch is saved under a name and opened again, and opening can be undone'
   await pick(page, 'Open');
   await page.getByRole('button', { name: 'Bright', exact: true }).click();
   await expect(cutoff(page)).toHaveValue('2 kHz');
-  await page.getByRole('button', { name: 'Undo' }).click();
+  await page.getByRole('button', { name: 'Undo', exact: true }).click();
   await expect(cutoff(page)).toHaveValue('600 Hz');
 });
 

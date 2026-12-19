@@ -9,14 +9,14 @@ interface Drop { id: string; row: number; index: number; x: number; y: number }
 // Where a module let go here would land: which row, and after how many of its modules.
 function dropAt(rack: HTMLElement, id: string, clientX: number, clientY: number): Drop {
   const home = rack.getBoundingClientRect(), rows = [...rack.querySelectorAll<HTMLElement>('.row')];
-  let row = rows.findIndex(element => clientY < element.getBoundingClientRect().bottom + 37);
+  let row = rows.findIndex(element => clientY < element.getBoundingClientRect().bottom + 28);
   if (row < 0) row = rows.length;
   const others = row < rows.length ? [...rows[row].querySelectorAll<HTMLElement>('.mod')].filter(element => element.dataset.id !== id) : [];
   let index = others.findIndex(element => { const box = element.getBoundingClientRect(); return clientX < box.x + box.width / 2; });
   if (index < 0) index = others.length;
   const next = others[index]?.getBoundingClientRect(), before = others[index - 1]?.getBoundingClientRect();
-  const top = rows[row]?.getBoundingClientRect().y ?? rows.at(-1)!.getBoundingClientRect().bottom + 74;
-  return { id, row, index, x: (next ? next.x - 5 : before ? before.right + 1 : home.x) - home.x, y: top - home.y };
+  const top = 9 + (rows[row]?.getBoundingClientRect().y ?? (rows.at(-1)?.getBoundingClientRect().bottom ?? home.y) + 56);
+  return { id, row, index, x: (next ? next.x - 4 : before ? before.right : home.x + 28) - home.x, y: top - home.y };
 }
 
 export function Rack() {
