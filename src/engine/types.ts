@@ -1,0 +1,51 @@
+// What a module is. Each one is a single definition (src/modules/<name>.ts) holding its words, its
+// controls, its sound code and its drawing. Nothing here may need a browser: the sound code runs in
+// the audio worklet and in the tests.
+
+export type Signal = 'sound' | 'pitch' | 'gate' | 'move';
+export type Job = 'make' | 'shape' | 'space' | 'move' | 'time' | 'notes' | 'connect' | 'ours';
+
+export interface KnobDef {
+  id: string; label: string; help: string;
+  min: number; max: number; default: number; step: number;
+  curve?: 'exp';
+  unit?: string;
+  // With options the value is an index into them.
+  options?: string[];
+}
+export interface JackDef { id: string; label: string; help: string; signal: Signal }
+
+// Shared by every module of a rack. `beat` counts quarter notes and moves on every sample.
+export interface Transport { playing: boolean; bpm: number; beat: number }
+export interface ProcessorContext { sampleRate: number; seed: number; transport: Transport }
+
+export interface Processor {
+  // Called for every sample. The arrays are in the definition's order, in volts and knob values;
+  // `connected[i]` is 1 when input i has a cable. It must not allocate.
+  process(inputs: Float64Array, outputs: Float64Array, knobs: Float64Array, connected: Uint8Array): void;
+  setData?(data: unknown): void;
+  // Live events, such as keys.
+  message?(message: unknown): void;
+  // Fills numbers for the drawing and returns how many.
+  view?(target: Float32Array): number;
+}
+
+export interface DrawState { time: number; knobs: Record<string, number>; data: unknown; view: Float32Array }
+export type Draw = (c: CanvasRenderingContext2D, w: number, h: number, s: DrawState) => void;
+
+export interface ModuleDef {
+  type: string; name: string; job: Job; width: number;
+  help: string; tryThis: string; credit?: string;
+  knobs: KnobDef[]; inputs: JackDef[]; outputs: JackDef[];
+  // Settings that are not knobs, and what makes anything at all into safe ones.
+  data?: unknown;
+  checkData?(data: unknown): unknown;
+  create(context: ProcessorContext): Processor;
+  draw: Draw;
+}
+
+// One volt an octave, with 0 V at C4.
+export const C4_HZ = 261.6255653;
+export const voltsToHz = (volts: number) => C4_HZ * 2 ** volts;
+export const GATE_VOLTS = 10;
+export const isHigh = (volts: number) => volts > 1;

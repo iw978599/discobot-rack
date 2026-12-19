@@ -1,0 +1,74 @@
+import { useSyncExternalStore } from 'react';
+import { AudioHost } from '../audio/AudioHost.ts';
+import { Homes } from '../patch/files.ts';
+import { History } from '../patch/history.ts';
+import { library, opening } from './start.ts';
+import { defOf } from '../patch/ops.ts';
+import type { Patch } from '../patch/types.ts';
+
+// The rack being worked on. Every edit is made here: it is remembered for Undo, and the sound hears of it.
+class RackStore {
+  private history: History;
+  private listeners = new Set<() => void>();
+  private state: { patch: Patch; missing: string[]; canUndo: boolean; canRedo: boolean; said: string; keeping: boolean };
+  private said = '';
+  private keeping = true;
+  private unsaved: ReturnType<typeof setTimeout> | undefined;
+  readonly host: AudioHost;
+  readonly homes = new Homes();
+
+  constructor(patch: Patch, host: AudioHost) {
+    this.host = host;
+    this.history = new History(patch);
+    this.state = this.look();
+    host.setPatch(patch);
+    // The last change may be younger than the wait for a save when the page goes.
+    const leaving = () => { if (this.unsaved !== undefined) this.keep(); };
+    window.addEventListener('pagehide', leaving);
+    document.addEventListener('visibilitychange', () => { if (document.hidden) leaving(); });
+  }
+  private keep = () => {
+    clearTimeout(this.unsaved);
+    this.unsaved = undefined;
+    const kept = library.saveCurrent(this.patch);
+    if (kept !== this.keeping) { this.keeping = kept; this.tell(); }
+  };
+  // Something to tell the player, until they have read it or something else is said.
+  say = (said: string) => { this.said = said; this.tell(); };
+  private tell() { this.state = this.look(); this.listeners.forEach(listener => listener()); }
+  private look() {
+    const patch = this.history.current;
+    const missing = [...new Set(patch.modules.filter(module => !defOf(module.type)).map(module => module.type))];
+    return { patch, missing, canUndo: this.history.canUndo, canRedo: this.history.canRedo, said: this.said, keeping: this.keeping };
+  }
+  private changed(before: Patch) {
+    this.state = this.look();
+    if (this.state.patch !== before) {
+      this.host.setPatch(this.state.patch);
+      clearTimeout(this.unsaved);
+      this.unsaved = setTimeout(this.keep, 500);
+    }
+    this.listeners.forEach(listener => listener());
+  }
+  get patch(): Patch { return this.history.current; }
+  // `run` names the control being moved, so that a drag is one step back.
+  edit = (change: (patch: Patch) => Patch, run?: string) => {
+    const before = this.patch;
+    this.history.push(change(before), run);
+    if (this.patch === before) return;
+    this.homes.follow(before, this.patch);
+    this.changed(before);
+  };
+  // Another rack in place of this one, from the kept patch `home` if it came from one.
+  replace = (patch: Patch, home: string | null = null) => { this.homes.set(patch, home); this.edit(() => patch); };
+  undo = () => { const before = this.patch; this.history.undo(); this.changed(before); };
+  redo = () => { const before = this.patch; this.history.redo(); this.changed(before); };
+  subscribe = (listener: () => void) => { this.listeners.add(listener); return () => { this.listeners.delete(listener); }; };
+  snapshot = () => this.state;
+}
+
+export const host = new AudioHost();
+export const store = new RackStore(opening(), host);
+export const usePatchStore = () => useSyncExternalStore(store.subscribe, store.snapshot);
+export const useSound = () => { useSyncExternalStore(host.subscribe, host.snapshot); return host; };
+export const playOrStop = () => { if (host.run === 'playing') host.stop(); else void host.start('playing'); };

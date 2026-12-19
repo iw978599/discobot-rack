@@ -1,0 +1,17 @@
+# Working on Discobot Rack
+
+- The design is `docs/superpowers/specs/`, the look is `docs/mockup.html`.
+- The engine runs at 48 kHz, one sample at a time, with a one-sample delay per cable. Nothing in
+  `src/engine`, `src/modules` or `src/patch` may need a browser, and `process` must not allocate.
+- Pitch is 1 V per octave with 0 V at C4. Gates are 0 or 10 V, high above 1 V. Sound is about ±5 V.
+  Envelopes give 0 to 10 V, LFOs ±5 V.
+- Every module, knob and jack has help in plain words. A test fails if any is missing.
+- Discobot shares this site's address. `localStorage` keys start `discobot-rack:`. Cache names start
+  `rack-app-` and never `discobot-`, because Discobot deletes caches with that prefix.
+- No requests to other sites, and nothing that costs money.
+- Copied code is credited in `CREDITS.md`.
+- **Never run Playwright on the owner's machine.** CI runs the browser tests. Locally run
+  `npm run typecheck`, `npm test` and `npm run build`, and parse changed specs with
+  `npx esbuild <spec> --log-level=error`.
+- Never put a real name or email in a commit, code or docs. Stage files by name.
+- Sound cannot be checked by tests. Say "not verified by ear" until the owner has listened.
