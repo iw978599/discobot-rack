@@ -36,6 +36,8 @@ test('in a busy rack, pointing at a module leaves only its own cables bright', a
   await pick(page, 'Sample patches');
   await page.getByRole('listitem', { name: 'Little band', exact: true }).getByRole('button', { name: 'Open' }).click();
   await expect(page.locator('.mod[data-type="mixer"]')).toHaveCount(1);
+  // The button that was clicked may have been over a module.
+  await page.mouse.move(700, 50);
   await expect(page.locator('.cable-dim')).toHaveCount(0);
   await page.locator('.mod[data-type="kick"] .mod-name').hover();
   const bright = page.locator('.cable:not(.cable-dim)');
