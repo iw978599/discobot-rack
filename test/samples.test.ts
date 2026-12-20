@@ -17,8 +17,13 @@ function play(patch: Patch, seconds: number) {
 }
 
 test('there is a handful of samples, each showing something different', () => {
-  assert.ok(SAMPLES.length >= 6 && SAMPLES.length <= 10);
+  assert.ok(SAMPLES.length >= 6 && SAMPLES.length <= 16);
   for (const list of [SAMPLES.map(sample => sample.id), SAMPLES.map(sample => sample.name), SAMPLES.map(sample => sample.about)]) assert.equal(new Set(list).size, SAMPLES.length);
+});
+
+test('every module that makes something of its own is in a sample', () => {
+  const used = new Set(SAMPLES.flatMap(sample => samplePatch(sample).modules.map(module => module.type)));
+  for (const def of Object.values(MODULES)) if ((def.port || def.job === 'ours') && def.type !== 'translator') assert.ok(used.has(def.type), def.type);
 });
 
 for (const sample of SAMPLES) {

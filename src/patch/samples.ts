@@ -220,4 +220,190 @@ export const SAMPLES: Sample[] = [
       },
     ],
   },
+  {
+    id: 'daydream', name: 'Daydream', tempo: 84,
+    about: 'Bells that make up a tune, then learn to repeat it. Shows chance with a memory.',
+    steps: [
+      {
+        title: 'Bells by chance', why: 'Random Tunes picks the notes and says when to play them. The Resonator is a bell that rings when it is strummed. Nobody wrote this tune.',
+        actions: [add('tunes', 'random-tunes'), turn('tunes.memory', 0), add('bells', 'resonator'), plug('tunes.tune2', 'bells.pitch'), plug('tunes.gate2', 'bells.strum'), add('out', 'output'), plug('bells.left', 'out.left'), plug('bells.right', 'out.right')],
+      },
+      {
+        title: 'Fewer notes to choose from', why: 'Chance sounds better with less to choose from. A five-note scale has no notes that clash, and Steps makes it favour the most restful ones.',
+        actions: [turn('tunes.scale', 3), turn('tunes.steps', 0.8)],
+      },
+      {
+        title: 'Something underneath', why: 'The same module makes three tunes at once. The first plays a soft organ two octaves down, only when its own gate opens, so the two never quite move together.',
+        actions: [add('low', 'many-voices', 1), turn('low.voice', 12), turn('low.octave', -2), turn('low.decay', 0.75), plug('tunes.tune1', 'low.pitch'), plug('tunes.gate1', 'low.trigger'), add('mix', 'mixer', 1), plug('bells.left', 'mix.in1'), plug('low.out', 'mix.in2')],
+      },
+      {
+        title: 'A room to dream in', why: 'A long Reverb joins each note to the ones after it, so that a tune with gaps in it feels like one long breath.',
+        actions: [add('room', 'reverb', 1), turn('room.size', 0.85), turn('room.mix', 0.45), plug('mix.out', 'room.in'), plug('room.left', 'out.left'), plug('room.right', 'out.right')],
+      },
+      {
+        title: 'Remember it', why: 'Memory is how likely it is to repeat itself. Near the top it plays eight steps round and round, and now and then changes one. That is most of how music works.',
+        actions: [turn('tunes.memory', 0.9)],
+      },
+    ],
+  },
+  {
+    id: 'robot-drummer', name: 'Robot drummer', tempo: 98,
+    about: 'A drum beat that sings in chords. Shows a vocoder, which gives one sound the shape of another.',
+    steps: [
+      {
+        title: 'A beat to sing', why: 'The Trigger Grid comes with a beat in it. Each row opens its own gate, and each gate hits its own drum. Click the squares to change it.',
+        actions: [add('grid', 'trigger-grid'), add('kick', 'kick'), add('snare', 'snare'), add('mix', 'mixer', 1), add('out', 'output', 1), plug('grid.row1', 'kick.trigger'), plug('grid.row2', 'snare.trigger'), plug('kick.out', 'mix.in1'), plug('snare.out', 'mix.in2')],
+      },
+      {
+        title: 'Hear it plain', why: 'Listen to the drums alone first, with a hat to fill the gaps. In a moment you will hear the same hits with a different voice.',
+        actions: [add('hat', 'hat'), plug('grid.row3', 'hat.trigger'), plug('hat.out', 'mix.in3'), plug('mix.out', 'out.left')],
+      },
+      {
+        title: 'The robot', why: 'On Vocoder, the Blender listens to how bright and loud B is from moment to moment, and gives that shape to a buzzing wave of its own. The drums now speak with its voice.',
+        actions: [add('robot', 'blender', 1), turn('robot.way', 6), turn('robot.carrier', 2), turn('robot.b', 1), plug('mix.out', 'robot.b'), plug('robot.out', 'out.left'), turn('out.volume', 1)],
+      },
+      {
+        title: 'Give it a tune', why: 'The wave inside has a pitch, so the robot can sing. The notes come from the Sequencer and the rhythm still comes from the drums.',
+        actions: [add('seq', 'sequencer', 1), turn('seq.speed', 0), notes('seq', [0, 0, 3, 3, -2, -2, 5, 7]), plug('seq.pitch', 'robot.pitch')],
+      },
+      {
+        title: 'Keep some drum', why: 'A robot has no weight to it. Mixing the plain drums back in underneath gives you the punch of one and the voice of the other.',
+        actions: [add('both', 'mixer', 2, 'Last'), plug('robot.out', 'both.in1'), turn('both.level1', 1), plug('mix.out', 'both.in2'), turn('both.level2', 0.5), add('echo', 'tape-echo', 2), turn('echo.mix', 0.25), plug('both.out', 'echo.in'), plug('echo.out', 'out.left')],
+      },
+    ],
+  },
+  {
+    id: 'frozen-moment', name: 'Frozen moment', tempo: 92,
+    about: 'Plucked strings that stop in mid air. Shows a sound taken to pieces and held still.',
+    steps: [
+      {
+        title: 'A plucked string', why: 'One of the twenty-four sounds in Many Voices is a string. With a gate in Trigger it is plucked at each note and dies away by itself.',
+        actions: [add('seq', 'sequencer'), notes('seq', [0, 7, 10, 12, 15, 12, 10, 7]), add('string', 'many-voices'), turn('string.voice', 19), plug('seq.pitch', 'string.pitch'), plug('seq.gate', 'string.trigger'), add('out', 'output'), turn('out.volume', 1), plug('string.out', 'out.left')],
+      },
+      {
+        title: 'Make the most of it', why: 'A plucked string is loud for a moment and then very quiet. A Compressor holds the loud part down, and Make up lifts everything after it, so that the tail can be heard.',
+        actions: [add('even', 'compressor'), turn('even.level', 0.15), turn('even.squeeze', 0.8), turn('even.makeup', 0.8), plug('string.out', 'even.in'), plug('even.out', 'out.left')],
+      },
+      {
+        title: 'Into the cloud', why: 'Grain Cloud remembers the last second of what it hears, and plays it back as a crowd of tiny pieces. You hear the string and its ghost at once.',
+        actions: [add('cloud', 'grain-cloud', 1), turn('cloud.density', 0.85), turn('cloud.mix', 0.6), plug('even.out', 'cloud.left'), plug('cloud.left', 'out.left'), plug('cloud.right', 'out.right')],
+      },
+      {
+        title: 'Stop time', why: 'While Freeze is open it hears nothing new, and goes on playing the moment it has. A Clock that ticks once a bar holds it for half of each one.',
+        actions: [add('bar', 'clock', 1), turn('bar.speed', 0), plug('bar.out', 'cloud.freeze')],
+      },
+      {
+        title: 'Walk around in it', why: 'Place is where in that second the pieces come from. A slow LFO walks back and forth through it, so even the frozen half is never still.',
+        actions: [add('walk', 'lfo', 1), turn('walk.rate', 0.15), turn('walk.shape', 1), plug('walk.out', 'cloud.move'), turn('cloud.place', 0.45)],
+      },
+      {
+        title: 'Let it bloom', why: 'Feedback lets the cloud hear itself, and Reverb puts a room around it. Between them, eight plucks a bar become one slow chord.',
+        actions: [turn('cloud.feedback', 0.5), turn('cloud.reverb', 0.6), turn('cloud.texture', 0.8)],
+      },
+    ],
+  },
+  {
+    id: 'tide-pool', name: 'Tide pool', tempo: 70,
+    about: 'Two slow sounds that rise and sink in turn. Shows one module moving several others.',
+    steps: [
+      {
+        title: 'Something growing', why: 'Coral grows a pattern like the spots on a fish, and plays it as a wave. The sound changes as it grows, with nobody touching it.',
+        actions: [add('coral', 'coral'), add('seq', 'sequencer', 1), turn('seq.speed', 0), turn('seq.steps', 4), notes('seq', [-12, -12, -7, -9, 0, 0, 0, 0]), plug('seq.pitch', 'coral.pitch'), add('out', 'output', 1), plug('coral.out', 'out.left')],
+      },
+      {
+        title: 'The first wave', why: 'Tidal Shapes rises and falls for ever. Its first output opens and shuts the Amplifier, so the Coral comes in and goes out like water.',
+        actions: [add('tide', 'tidal-shapes'), turn('tide.speed', 0.15), add('ampA', 'amplifier', 0, 'Coral'), plug('tide.one', 'ampA.move'), plug('coral.out', 'ampA.in'), plug('ampA.out', 'out.left'), turn('ampA.level', 1), turn('out.volume', 1)],
+      },
+      {
+        title: 'The one that follows', why: 'On Ripple each output does what the one before it did, a little later. The third lets in a chord as the Coral is leaving.',
+        actions: [add('chord', 'many-voices', 1), turn('chord.voice', 14), turn('chord.harmonics', 0.2), plug('seq.pitch', 'chord.pitch'), add('ampB', 'amplifier', 0, 'Chord'), plug('tide.three', 'ampB.move'), plug('chord.out', 'ampB.in'), turn('ampB.level', 1)],
+      },
+      {
+        title: 'Both in the pool', why: 'A Mixer brings the two together. Turn Shift on Tidal Shapes and you move them closer in time, or further apart.',
+        actions: [add('mix', 'mixer', 1), plug('ampA.out', 'mix.in1'), plug('ampB.out', 'mix.in2'), plug('mix.out', 'out.left')],
+      },
+      {
+        title: 'Light on the water', why: 'There is still an output to spare. The second one turns Timbre, so that the chord brightens as it swells. One tide now moves three things.',
+        actions: [plug('tide.two', 'chord.timbre'), add('room', 'reverb', 2), turn('room.size', 0.8), turn('room.mix', 0.45), plug('mix.out', 'room.in'), plug('room.left', 'out.left'), plug('room.right', 'out.right')],
+      },
+    ],
+  },
+  {
+    id: 'clockwork-planets', name: 'Clockwork planets', tempo: 100,
+    about: 'Three things struck by three planets. Shows rhythms of different lengths that meet again.',
+    steps: [
+      {
+        title: 'The first planet', why: 'Each planet in Orbit gives a pulse as it crosses the line. The inner one is the quickest, and here it strikes something made of metal.',
+        actions: [add('orbit', 'orbit'), turn('orbit.drift', 0), add('metal', 'struck-objects'), turn('metal.shape', 0.35), turn('metal.ring', 0.75), plug('orbit.a', 'metal.gate'), add('out', 'output', 1), turn('out.volume', 1), plug('metal.left', 'out.left')],
+      },
+      {
+        title: 'The second', why: 'The middle planet goes round three times while the first goes round four. It strums a string, and a Mixer keeps the two in balance.',
+        actions: [add('string', 'resonator'), turn('string.kind', 2), turn('string.octave', -1), turn('string.ring', 0.8), plug('orbit.b', 'string.strum'), add('mix', 'mixer', 1), plug('metal.left', 'mix.in1'), plug('string.left', 'mix.in2'), plug('mix.out', 'out.left')],
+      },
+      {
+        title: 'The third', why: 'The outer one goes round twice and hits a low bar of wood. Four, three and two: they only meet at the start, and that is the beat you feel.',
+        actions: [add('wood', 'many-voices', 1), turn('wood.voice', 20), turn('wood.octave', -1), turn('wood.timbre', 0.3), plug('orbit.c', 'wood.trigger'), plug('wood.out', 'mix.in3')],
+      },
+      {
+        title: 'A tune from the rhythm', why: 'The Sequencer moves on each time the first planet passes, in place of a steady clock. Eight notes against four beats: the tune takes two turns to come round.',
+        actions: [add('seq', 'sequencer', 1), notes('seq', [0, 3, 7, 10, 12, 10, 7, 3]), plug('orbit.a', 'seq.clock'), plug('seq.pitch', 'metal.pitch')],
+      },
+      {
+        title: 'Let them pull', why: 'Real planets tug at one another. With some Drift the beats lean early and late, and no two turns are quite the same. Turn it back to nothing to hear the machine again.',
+        actions: [turn('orbit.drift', 0.35), add('room', 'reverb', 1), turn('room.mix', 0.3), plug('mix.out', 'room.in'), plug('room.left', 'out.left'), plug('room.right', 'out.right')],
+      },
+    ],
+  },
+  {
+    id: 'teach-a-parrot', name: 'Teach a parrot', tempo: 112,
+    about: 'A tune, and something that learns it and answers back. Shows Parrot, one of our own.',
+    steps: [
+      {
+        title: 'The teacher', why: 'A short tune on a soft electric voice. The gaps in it matter: the Parrot learns when to be quiet as well as what to say.',
+        actions: [add('seq', 'sequencer'), notes('seq', [0, null, 7, 5, null, 3, 5, null]), add('voice', 'many-voices'), turn('voice.voice', 10), turn('voice.timbre', 0.25), plug('seq.pitch', 'voice.pitch'), plug('seq.gate', 'voice.trigger'), add('out', 'output'), plug('voice.out', 'out.left')],
+      },
+      {
+        title: 'The pupil', why: 'The Parrot hears the same notes and gates. After a few bars it knows which note tends to follow which, and makes up a tune of its own from that.',
+        actions: [add('parrot', 'parrot'), turn('parrot.wander', 0.4), plug('seq.pitch', 'parrot.pitch'), plug('seq.gate', 'parrot.gate')],
+      },
+      {
+        title: 'A voice for it', why: 'A string an octave up, so that you can tell the two apart. The teacher goes on the left and the Parrot on the right, like two people talking.',
+        actions: [add('string', 'resonator', 1), turn('string.kind', 2), turn('string.octave', 1), turn('string.ring', 0.45), plug('parrot.pitch', 'string.pitch'), plug('parrot.gate', 'string.strum'), plug('string.left', 'out.right')],
+      },
+      {
+        title: 'Answer from far away', why: 'A worn Tape Echo on the Parrot alone sets it further off than its teacher, and its repeats fall into the gaps.',
+        actions: [add('echo', 'tape-echo', 1), turn('echo.time', 402), turn('echo.repeats', 0.5), plug('string.left', 'echo.in'), plug('echo.out', 'out.right')],
+      },
+      {
+        title: 'Let it have ideas', why: 'Wander is how often it makes up its own mind. Further up, it strays from the lesson but still uses only the notes it was taught. Change the tune and it will learn the new one.',
+        actions: [turn('parrot.wander', 0.75)],
+      },
+    ],
+  },
+  {
+    id: 'arcade', name: 'Arcade', tempo: 136,
+    about: 'The sound of an old game machine. Shows how little it takes to make a chord.',
+    steps: [
+      {
+        title: 'One voice, three notes', why: 'Old game machines could hardly play chords, so they ran through the notes too fast to count. The Chip voice does the same: each trigger is the next note of a chord.',
+        actions: [add('ticks', 'clock'), turn('ticks.speed', 4), add('chip', 'many-voices'), turn('chip.voice', 7), turn('chip.harmonics', 0.15), turn('chip.decay', 0.4), plug('ticks.out', 'chip.trigger'), add('out', 'output'), plug('chip.out', 'out.left')],
+      },
+      {
+        title: 'Change the chord', why: 'A slow Sequencer moves the whole chord to a new place on each beat. Four moves are enough for a level of any game.',
+        actions: [add('seq', 'sequencer'), turn('seq.speed', 0), notes('seq', [0, 0, 0, 0, -4, -4, -2, -2]), plug('seq.pitch', 'chip.pitch')],
+      },
+      {
+        title: 'A cheaper machine', why: 'The Bit Crusher stores the sound in fewer and bigger steps, as a small memory has to. The roughness is the numbers being rounded.',
+        actions: [add('crush', 'crusher'), turn('crush.bits', 5), plug('chip.out', 'crush.in'), plug('crush.out', 'out.left')],
+      },
+      {
+        title: 'A beat', why: 'The Trigger Grid has a beat in it already. Kick and Clap take its first two rows, and a Mixer makes room for them.',
+        actions: [add('grid', 'trigger-grid', 1), add('kick', 'kick', 1), add('clap', 'clap', 1), plug('grid.row1', 'kick.trigger'), plug('grid.row2', 'clap.trigger'), add('mix', 'mixer', 1), plug('crush.out', 'mix.in1'), plug('kick.out', 'mix.in2'), plug('clap.out', 'mix.in3')],
+      },
+      {
+        title: 'Insert coin', why: 'A Delay in time with the tempo fills the gaps with echoes, so it all seems to go faster without a single new note. Turn it up for the last level.',
+        actions: [turn('mix.level1', 0.5), add('echo', 'delay', 2), turn('echo.mix', 0.25), plug('mix.out', 'echo.in'), plug('echo.out', 'out.left')],
+      },
+    ],
+  },
 ];
