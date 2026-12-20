@@ -6,9 +6,12 @@ import { Listener, type Facts } from '../modules/describe.ts';
 import { hasPort } from '../modules/port.ts';
 import type { ModuleDef, Processor, Transport } from './types.ts';
 
-// Runs a whole patch, one sample at a time. On each sample every input is read from what its source
-// gave on the sample before, then every module runs: a cable is one sample late, the order of the
-// modules makes no difference, and a module can be patched into itself.
+// Runs a whole patch. On each sample a module's inputs are what their sources gave on the sample
+// before: a cable is one sample late, so the order of the modules makes no difference to the sound, and
+// a module can be patched into itself.
+//
+// So each module can be run for a whole block before the next, after all that feed it, which is far
+// quicker than going round them all on every sample. Only those patched in a ring take turns.
 //
 // Edits arrive as a whole new patch. What has not changed keeps running, and anything heard is faded,
 // so patching while it plays does not click.
@@ -34,6 +37,8 @@ const SPEAKER_VOLTS = 5;
 const LIMIT = 0.98;
 const WATCHED = 512;
 const WATCH_EVERY = 16;
+// The most samples a module is run for at once.
+const BLOCK = 128;
 
 interface Slot {
   id: string; def: ModuleDef; processor: Processor;
@@ -46,12 +51,25 @@ interface Slot {
   removed: boolean;
   // Made before its code had come, and to be made again when it has.
   waiting: boolean;
-  // For an output module: how far Right has taken over from the copy of Left.
+  // What each output gave through the block, after the last it gave in the one before.
+  given: Float64Array[];
+  wires: Wire[];
+  // For an output module, what it is to send on.
+  out: Out | null;
+}
+interface Out {
+  // Where it keeps its Volume knob, or -1.
+  volume: number;
+  // How far Right has taken over from the copy of Left.
   right: number;
+  left: Float64Array; rightOut: Float64Array;
+  // Where it goes: a lane's return, or null for the speakers.
+  lane: LaneReturn | null;
 }
 interface Wire {
   id: string; key: string; fades: boolean;
   from: Slot; output: number; to: Slot; input: number;
+  given: Float64Array;
   gain: number; target: number;
 }
 
@@ -61,16 +79,33 @@ function seedFor(seed: number, id: string): number {
   return hash || 1;
 }
 
+// The slots in an order where each comes after all that feed it. Those patched in a ring are together.
+function ordered(slots: Slot[]): Slot[][] {
+  const groups: Slot[][] = [], open: Slot[] = [], seen = new Map<Slot, number>(), done = new Set<Slot>();
+  const visit = (slot: Slot): number => {
+    const own = seen.size;
+    let first = own;
+    seen.set(slot, own);
+    open.push(slot);
+    for (const { from } of slot.wires) if (!done.has(from)) first = Math.min(first, seen.get(from) ?? visit(from));
+    if (first === own) {
+      const group = open.splice(open.indexOf(slot));
+      for (const member of group) done.add(member);
+      groups.push(group);
+    }
+    return first;
+  };
+  for (const slot of slots) if (!seen.has(slot)) visit(slot);
+  return groups;
+}
+
 export class RackEngine {
   private slots: Slot[] = [];
+  private order: Slot[][] = [];
   // Whose screen and outputs stand for each module the player has made.
   private fronts = new Map<string, Front>();
   private wires: Wire[] = [];
   private outs: Slot[] = [];
-  // Where each output module keeps its Volume knob, or -1.
-  private outVolumes: number[] = [];
-  // Where each of those goes: a lane's return, or null for the speakers.
-  private outLanes: Array<LaneReturn | null> = [];
   // The sample the next one to be made is, on the clock events and syncs are given in.
   frame = 0;
   // The lanes the rack plays, filled by `process`.
@@ -82,6 +117,10 @@ export class RackEngine {
   private nextSync: Sync | null = null;
   private started = false;
   private transport: Transport = { playing: false, bpm: 120, beat: 0 };
+  // The transport on each sample of the block.
+  private readonly beats = new Float64Array(BLOCK);
+  private readonly tempos = new Float64Array(BLOCK);
+  private readonly moving = new Uint8Array(BLOCK);
   private run: Run = 'stopped';
   private level = 0;
   private volume = 0;
@@ -119,11 +158,12 @@ export class RackEngine {
       const fresh = !slot || slot.def !== def || (slot.waiting && hasPort(def.port!));
       if (!slot || fresh) {
         slot = {
-          id: module.id, def, data: '', removed: false, waiting: def.port !== undefined && !hasPort(def.port), gliding: false, right: -1,
+          id: module.id, def, data: '', removed: false, waiting: def.port !== undefined && !hasPort(def.port), gliding: false, wires: [], out: null,
           processor: def.create({ sampleRate: this.sampleRate, seed: seedFor(patch.seed, module.id), transport: this.transport }),
           inputs: new Float64Array(def.inputs.length), outputs: new Float64Array(def.outputs.length),
           knobs: new Float64Array(def.knobs.length), targets: new Float64Array(def.knobs.length),
           connected: new Uint8Array(def.inputs.length), peaks: new Float64Array(def.outputs.length),
+          given: def.outputs.map(() => new Float64Array(BLOCK + 1)),
         };
       } else before.delete(module.id);
       for (let index = 0; index < def.knobs.length; index++) {
@@ -158,7 +198,7 @@ export class RackEngine {
         continue;
       }
       const fades = from.def.outputs[output].signal === 'sound';
-      wires.push({ id: cable.id, key, fades, from, output, to, input, gain: fades ? 0 : 1, target: 1 });
+      wires.push({ id: cable.id, key, fades, from, output, to, input, given: from.given[output], gain: fades ? 0 : 1, target: 1 });
     }
     // What was unplugged fades if it carried sound, and is gone at once if not. Until it has faded, the
     // modules taken out stay, with whatever was plugged into them: an amplifier that lost its envelope
@@ -178,25 +218,28 @@ export class RackEngine {
   }
 
   private rewire(): void {
-    for (const slot of this.slots) slot.connected.fill(0);
-    for (const wire of this.wires) if (wire.target > 0) wire.to.connected[wire.input] = 1;
+    for (const slot of this.slots) { slot.connected.fill(0); slot.wires = []; }
+    for (const wire of this.wires) { wire.to.wires.push(wire); if (wire.target > 0) wire.to.connected[wire.input] = 1; }
+    for (const slot of this.slots) if (slot.processor.wired) slot.processor.wired(slot.connected, Uint8Array.from(slot.outputs, (_, n) => Number(this.wires.some(wire => wire.from === slot && wire.output === n))));
+    this.order = ordered(this.slots);
     const isLane = (slot: Slot) => slot.def.type === 'discobot-lane';
     this.outs = this.slots.filter(slot => slot.def.type === 'output' || isLane(slot));
     // A lane given to the rack to play has its sound sent back to it. Any other's is heard with the rest.
     const before = this.returns;
     this.returns = [];
-    this.outLanes = this.outs.map(slot => {
+    for (const slot of this.outs) {
+      slot.out ??= { volume: slot.def.knobs.findIndex(knob => knob.id === 'volume'), right: -1, left: new Float64Array(BLOCK), rightOut: new Float64Array(BLOCK), lane: null };
+      slot.out.lane = null;
       const source = isLane(slot) ? laneId(slot.targets[0]) : '';
-      if (this.held[source] !== 'play' || Math.round(slot.targets[1]) !== 0) return null;
+      if (this.held[source] !== 'play' || Math.round(slot.targets[1]) !== 0) continue;
       let lane = this.returns.find(entry => entry.source === source);
       if (!lane) this.returns.push(lane = before.find(entry => entry.source === source) ?? { source, left: new Float32Array(128), right: new Float32Array(128), limiter: 1, l: 0, r: 0 });
-      return lane;
-    });
+      slot.out.lane = lane;
+    }
     for (const slot of this.slots) {
       const source = this.sourceOf(slot);
       if (source) slot.processor.message?.({ type: 'link', link: this.refused.includes(source) ? REFUSED : this.held[source] === 'play' ? PLAYED : this.held[source] === 'listen' ? LISTENED : NO_LINK });
     }
-    this.outVolumes = this.outs.map(slot => slot.def.knobs.findIndex(knob => knob.id === 'volume'));
     this.watchWire = this.wires.find(wire => wire.id === this.watching && wire.target > 0) ?? null;
   }
 
@@ -316,58 +359,90 @@ export class RackEngine {
       for (const lane of returns) { lane.left.fill(0); lane.right.fill(0); }
       return;
     }
-    const following = this.sync !== null && this.run === 'playing';
-    const beatStep = this.transport.bpm / 60 / this.sampleRate;
-    const levelStep = this.run === 'stopped' ? -1 / (0.02 * this.sampleRate) : this.fadeStep;
-    const slots = this.slots;
-    let faded = false;
-    for (let frame = 0; frame < left.length; frame++) {
-      if (this.events.length && this.events[0].frame <= start + frame) this.playEvents(start + frame);
-      if (following) this.followBeat(start + frame);
+    for (let from = 0; from < left.length; from += BLOCK) this.block(left, right, from, Math.min(BLOCK, left.length - from), start + from);
+    // What has faded out is taken away.
+    if (this.wires.some(wire => wire.gain === 0 && wire.target === 0)) this.clearFaded();
+  }
+
+  private block(left: Float32Array, right: Float32Array, at: number, count: number, start: number): void {
+    this.placeBeats(count, start);
+    // A note or hit falls between two samples, for every module at once, and so does Play.
+    for (let from = 0; from < count;) {
+      if (this.events.length && this.events[0].frame <= start + from) this.playEvents(start + from);
+      let to = this.events.length ? Math.min(count, this.events[0].frame - start) : count;
+      for (let n = from + 1; n < to; n++) if (this.moving[n] !== this.moving[from] || this.tempos[n] !== this.tempos[from]) to = n;
+      this.transport.playing = this.moving[from] === 1;
+      this.transport.bpm = this.tempos[from];
+      for (const group of this.order) {
+        if (group.length === 1) this.runSlot(group[0], from, to);
+        else for (let n = from; n < to; n++) for (let s = 0; s < group.length; s++) this.runSlot(group[s], n, n + 1);
+      }
+      from = to;
+    }
+    this.transport.beat = this.beatAfter;
+    if (this.watchWire) this.watch(this.watchWire.given, count);
+    for (const slot of this.slots) for (const given of slot.given) given[0] = given[count];
+    this.mix(left, right, at, count);
+  }
+
+  // Works out where the beat is on each sample, and after the last.
+  private beatAfter = 0;
+  private placeBeats(count: number, start: number): void {
+    const { transport, beats, tempos, moving } = this, following = this.sync !== null && this.run === 'playing', step = transport.bpm / 60 / this.sampleRate;
+    for (let n = 0; n < count; n++) {
+      if (following) this.followBeat(start + n);
+      beats[n] = transport.beat; tempos[n] = transport.bpm; moving[n] = transport.playing ? 1 : 0;
+      if (transport.playing && !following) transport.beat += step;
+    }
+    this.beatAfter = transport.beat;
+  }
+
+  private runSlot(slot: Slot, from: number, to: number): void {
+    const { inputs, outputs, knobs, connected, processor, wires, given, peaks, out } = slot, { transport, beats, fadeStep } = this;
+    for (let n = from; n < to; n++) {
+      transport.beat = beats[n];
       // By hand: `fill` costs more than the modules do, on lists this short and this often.
-      for (let s = 0; s < slots.length; s++) { const { inputs } = slots[s]; for (let n = 0; n < inputs.length; n++) inputs[n] = 0; }
-      const wires = this.wires;
+      for (let i = 0; i < inputs.length; i++) inputs[i] = 0;
       for (let w = 0; w < wires.length; w++) {
         const wire = wires[w];
-        if (wire.gain !== wire.target) {
-          wire.gain = wire.target > wire.gain ? Math.min(1, wire.gain + this.fadeStep) : Math.max(0, wire.gain - this.fadeStep);
-          if (wire.gain === 0) faded = true;
-        }
-        wire.to.inputs[wire.input] += wire.from.outputs[wire.output] * wire.gain;
+        if (wire.gain !== wire.target) wire.gain = wire.target > wire.gain ? Math.min(1, wire.gain + fadeStep) : Math.max(0, wire.gain - fadeStep);
+        inputs[wire.input] += wire.given[n] * wire.gain;
       }
-      let l = 0, r = 0;
-      for (let o = 0; o < this.outs.length; o++) {
-        const slot = this.outs[o];
-        const at = this.outVolumes[o] < 0 ? 1 : slot.knobs[this.outVolumes[o]];
-        const lane = this.outLanes[o], a = slot.inputs[0] * at;
-        const own = slot.connected[1];
-        slot.right = slot.right < 0 ? own : own ? Math.min(1, slot.right + this.fadeStep) : Math.max(0, slot.right - this.fadeStep);
-        const b = (slot.inputs[1] + slot.inputs[0] * (1 - slot.right)) * at;
-        if (lane) { lane.l += a; lane.r += b; } else { l += a; r += b; }
+      if (out) {
+        const volume = out.volume < 0 ? 1 : knobs[out.volume], own = connected[1];
+        out.right = out.right < 0 ? own : own ? Math.min(1, out.right + fadeStep) : Math.max(0, out.right - fadeStep);
+        out.left[n] = inputs[0] * volume;
+        out.rightOut[n] = (inputs[1] + inputs[0] * (1 - out.right)) * volume;
       }
-      for (let s = 0; s < slots.length; s++) {
-        const slot = slots[s];
-        if (slot.gliding) this.glideKnobs(slot);
-        slot.processor.process(slot.inputs, slot.outputs, slot.knobs, slot.connected);
-        const outputs = slot.outputs;
-        for (let index = 0; index < outputs.length; index++) {
-          const volts = outputs[index];
-          const safe = outputs[index] = volts > MAX_VOLTS ? MAX_VOLTS : volts < -MAX_VOLTS ? -MAX_VOLTS : volts === volts ? volts : 0;
-          const far = safe < 0 ? -safe : safe;
-          if (far > slot.peaks[index]) slot.peaks[index] = far;
-        }
+      if (slot.gliding) this.glideKnobs(slot);
+      processor.process(inputs, outputs, knobs, connected);
+      for (let o = 0; o < outputs.length; o++) {
+        const volts = outputs[o], safe = volts > MAX_VOLTS ? MAX_VOLTS : volts < -MAX_VOLTS ? -MAX_VOLTS : volts === volts ? volts : 0, far = safe < 0 ? -safe : safe;
+        outputs[o] = given[o][n + 1] = safe;
+        if (far > peaks[o]) peaks[o] = far;
       }
-      if (this.watchWire) {
-        const volts = this.watchWire.from.outputs[this.watchWire.output];
-        this.watchListener?.push(volts);
-        if (++this.watchPhase >= WATCH_EVERY) {
-          this.watchPhase = 0;
-          this.watchRing[this.watchCount] = volts;
-          this.watchCount = (this.watchCount + 1) % WATCHED;
-        }
-      }
-      if (this.transport.playing && !following) this.transport.beat += beatStep;
+    }
+  }
 
+  private watch(given: Float64Array, count: number): void {
+    for (let n = 1; n <= count; n++) {
+      this.watchListener?.push(given[n]);
+      if (++this.watchPhase < WATCH_EVERY) continue;
+      this.watchPhase = 0;
+      this.watchRing[this.watchCount] = given[n];
+      this.watchCount = (this.watchCount + 1) % WATCHED;
+    }
+  }
+
+  // Adds up what the output modules send on, at the rack's volume, and keeps it from being too loud.
+  private mix(left: Float32Array, right: Float32Array, at: number, count: number): void {
+    const { outs, returns } = this, levelStep = this.run === 'stopped' ? -1 / (0.02 * this.sampleRate) : this.fadeStep;
+    for (let n = 0; n < count; n++) {
+      let l = 0, r = 0;
+      for (let o = 0; o < outs.length; o++) {
+        const out = outs[o].out!, { lane } = out;
+        if (lane) { lane.l += out.left[n]; lane.r += out.rightOut[n]; } else { l += out.left[n]; r += out.rightOut[n]; }
+      }
       this.level = Math.max(0, Math.min(1, this.level + levelStep));
       this.volume += (this.volumeTarget - this.volume) * this.glide;
       const gain = this.volume * this.level / SPEAKER_VOLTS;
@@ -376,16 +451,15 @@ export class RackEngine {
       const loudest = Math.max(Math.abs(l), Math.abs(r)) * this.limiter;
       if (loudest > LIMIT) this.limiter *= LIMIT / loudest;
       else this.limiter += (1 - this.limiter) * 0.0002;
-      left[frame] = l * this.limiter;
-      right[frame] = r * this.limiter;
-      for (let n = 0; n < returns.length; n++) {
-        const lane = returns[n], a = lane.l * gain, b = lane.r * gain, most = Math.max(Math.abs(a), Math.abs(b)) * lane.limiter;
+      left[at + n] = l * this.limiter;
+      right[at + n] = r * this.limiter;
+      for (let k = 0; k < returns.length; k++) {
+        const lane = returns[k], a = lane.l * gain, b = lane.r * gain, most = Math.max(Math.abs(a), Math.abs(b)) * lane.limiter;
         if (most > LIMIT) lane.limiter *= LIMIT / most; else lane.limiter += (1 - lane.limiter) * 0.0002;
-        lane.left[frame] = a * lane.limiter; lane.right[frame] = b * lane.limiter;
+        lane.left[at + n] = a * lane.limiter; lane.right[at + n] = b * lane.limiter;
         lane.l = lane.r = 0;
       }
     }
-    if (faded) this.clearFaded();
   }
 
   private glideKnobs(slot: Slot): void {

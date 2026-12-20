@@ -55,6 +55,8 @@ export class AudioHost implements LinkSound {
   private recordingFull: () => void = () => {};
   private recordingEnded: (() => void) | null = null;
   onBlock: (source: string | null, wall: number, sampleRate: number, left: Float32Array, right: Float32Array) => void = () => {};
+  // New numbers have come for the drawings.
+  onViews: () => void = () => {};
   onNotesLate: (ms: number) => void = () => {};
   // The code of a module could not be fetched.
   onPortFailed: () => void = () => {};
@@ -91,6 +93,7 @@ export class AudioHost implements LinkSound {
         for (const [id, view] of Object.entries(data.views)) this.views.set(id, view);
         this.levels = data.levels;
         this.cable = data.cable;
+        this.onViews();
       };
       node.onprocessorerror = () => { this.state = 'failed'; this.node = null; this.context = null; void context.close(); this.changed(); };
       node.connect(context.destination);

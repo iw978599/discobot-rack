@@ -8,7 +8,7 @@ export function LoadMeter() {
   const { load, run, strained } = useSound(), share = run === 'stopped' ? 0 : Math.min(100, Math.round(load * 100));
   return (
     <div className={`load${strained ? ' load-high' : ''}`} role="meter" aria-label="Load on this computer" aria-valuemin={0} aria-valuemax={100} aria-valuenow={share} title={`The sound is using ${share}% of the time it has.`}>
-      <i style={{ width: `${share}%` }} />
+      <i style={{ transform: `scaleX(${share / 100})` }} />
     </div>
   );
 }
