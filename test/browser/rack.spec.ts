@@ -13,7 +13,7 @@ const heard = (page: Page) => page.locator('.mod[data-type="output"] canvas').ev
 test.beforeEach(async ({ page }) => { await page.goto('./'); });
 
 test('opens with the six basic modules', async ({ page }) => {
-  await expect(page.locator('.mod-name')).toHaveText(['Sequencer', 'Oscillator', 'Filter', 'Envelope', 'Amplifier', 'Output']);
+  await expect(page.locator('.mod-name')).toHaveText(['Sequencer', 'Oscillator', 'Filter', 'Amplifier', 'Output', 'Envelope']);
 });
 
 test('the space bar plays after a button was clicked, and presses one reached by Tab', async ({ page }) => {
@@ -84,7 +84,7 @@ test('a removed module comes back with Undo, cables and all', async ({ page }) =
 
 test('a module moves with Alt and the arrow keys, and by dragging its name', async ({ page }) => {
   await page.getByRole('button', { name: /^Sequencer, move/ }).press('Alt+ArrowRight');
-  expect(await names(page)).toEqual(['Oscillator', 'Sequencer', 'Filter', 'Envelope', 'Amplifier', 'Output']);
+  expect(await names(page)).toEqual(['Oscillator', 'Sequencer', 'Filter', 'Amplifier', 'Output', 'Envelope']);
   await page.getByRole('button', { name: /^Sequencer, move/ }).press('Alt+ArrowDown');
   await expect(page.locator('.row')).toHaveCount(2);
   await expect(page.getByRole('button', { name: /^Sequencer, move/ })).toBeFocused();

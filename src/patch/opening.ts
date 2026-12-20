@@ -8,7 +8,8 @@ const cable = (id: string, from: [string, string], to: [string, string]): PatchC
 export function openingPatch(): Patch {
   const notes = [0, 3, 7, 10, 12, 7, 5, 3];   // C minor pentatonic, in semitones
   const module = (id: string, type: string, data?: unknown) =>
-    ({ id, type, row: 0, knobs: Object.fromEntries(MODULES[type].knobs.map(knob => [knob.id, knob.default])), ...(data ? { data } : {}) });
+    // The sound goes along the first row, and what shapes it is under it.
+    ({ id, type, row: type === 'envelope' ? 1 : 0, knobs: Object.fromEntries(MODULES[type].knobs.map(knob => [knob.id, knob.default])), ...(data ? { data } : {}) });
   return {
     version: 1, name: 'My rack', tempo: 110, volume: 0.8, seed: 1,
     modules: [

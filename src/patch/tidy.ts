@@ -4,7 +4,7 @@ import type { Patch, PatchCable, PatchModule } from './types.ts';
 // Puts a rack in an order that can be read: what several voices share, then each voice by itself from
 // left to right, then the mix and the Output. Only places change, so it sounds the same.
 
-const GAP = 3, ROW = 442, BACK = 2500, PASSES = 6, REACH = 5;
+const GAP = 3, ROW = 442, BACK = 2500, PASSES = 6, LARGE = 80, REACH = 5;
 const widthOf = (module: PatchModule) => (defOf(module)?.width ?? 200) + GAP;
 
 // A cable with its ends as places across their modules, from the left of each.
@@ -17,11 +17,13 @@ function wiresOf(patch: Patch): Wire[] {
     if (!a || !b) return [];
     const from = defOf(a), to = defOf(b), output = from?.outputs.findIndex(jack => jack.id === cable.from.jack) ?? -1, input = to?.inputs.findIndex(jack => jack.id === cable.to.jack) ?? -1;
     // Jacks are spread evenly along the bottom, inputs first.
+    // On a face each has the whole width.
     const across = (at: number, many: number, wide: number) => (at < 0 ? wide / 2 : (at + 0.5) / many * wide);
+    const first = from?.face ? 0 : from?.inputs.length ?? 0;
     return [{
       from: a.id, to: b.id, input: Math.max(0, input), sound: from?.outputs[output]?.signal === 'sound',
-      out: across(output < 0 ? -1 : (from?.inputs.length ?? 0) + output, (from?.inputs.length ?? 0) + (from?.outputs.length ?? 0), widthOf(a)),
-      in: across(input, (to?.inputs.length ?? 0) + (to?.outputs.length ?? 0), widthOf(b)),
+      out: across(output < 0 ? -1 : first + output, first + (from?.outputs.length ?? 0), widthOf(a)),
+      in: across(input, (to?.inputs.length ?? 0) + (to?.face ? 0 : to?.outputs.length ?? 0), widthOf(b)),
     }];
   });
 }
@@ -138,7 +140,9 @@ export function tidy(patch: Patch, room: number): Patch {
   // Then voices change places, and modules within a voice, for as long as that makes the cables shorter.
   const measure = () => lengthOf(wires, placesIn(packed(groups, widths, room), widths), true);
   let best = measure();
-  for (let pass = 0, better = true; pass < PASSES && better; pass++) {
+  // A very large rack is gone over fewer times, since each time takes far longer.
+  const passes = modules.length > LARGE ? 2 : PASSES;
+  for (let pass = 0, better = true; pass < passes && better; pass++) {
     better = false;
     const settle = <T>(list: T[], entry: T, low: number, high: number) => {
       const from = list.indexOf(entry), put = (at: number) => { list.splice(list.indexOf(entry), 1); list.splice(at, 0, entry); };

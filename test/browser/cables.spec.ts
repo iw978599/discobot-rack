@@ -14,12 +14,24 @@ async function drag(page: Page, from: string, to: { x: number; y: number }) {
   await page.mouse.up();
 }
 
+// A point on a cable where nothing is over it, wherever its modules happen to stand.
+const pointOn = (page: Page, id: string) => page.evaluate(wanted => {
+  const at = [...document.querySelectorAll('.cable')].findIndex(cable => (cable as SVGElement).dataset.cable === wanted), hit = document.querySelectorAll<SVGPathElement>('.cable-hit')[at], long = hit.getTotalLength(), home = hit.getScreenCTM()!;
+  for (let n = 0; n <= 40; n++) {
+    const { x, y } = hit.getPointAtLength(long * (0.5 + (n % 2 ? 1 : -1) * n / 90)).matrixTransform(home);
+    if (document.elementFromPoint(x, y) === hit) return { x, y };
+  }
+  throw new Error(`nowhere on ${wanted} can be reached`);
+}, id);
+// From the Sequencer's Gate to the Envelope's.
+const GATE = 'c2';
+
 test.beforeEach(async ({ page }) => { await page.goto('./'); await expect(cables(page)).toHaveCount(7); });
 
 test('a cable is plugged in by dragging, from either end', async ({ page }) => {
   await drag(page, 'Envelope Out, output', await middle(page, 'Oscillator Shape, input'));
   await expect(cables(page)).toHaveCount(8);
-  await drag(page, 'Output Right, input', await middle(page, 'Filter Out, output'));
+  await drag(page, 'Output Right, input', await middle(page, 'Filter Low, output'));
   await expect(cables(page)).toHaveCount(9);
 });
 
@@ -67,8 +79,7 @@ test('Clear cables can be undone', async ({ page }) => {
 });
 
 test('one cable is unplugged by clicking it, and Escape leaves it in', async ({ page }) => {
-  const a = await middle(page, 'Sequencer Gate, output'), b = await middle(page, 'Envelope Gate, input');
-  const click = () => page.mouse.click((a.x + b.x) / 2, a.y + (38 + (b.x - a.x) * 0.085) * 0.75);
+  const point = await pointOn(page, GATE), click = () => page.mouse.click(point.x, point.y);
   await click();
   await expect(page.getByRole('dialog', { name: 'Cable' })).toContainText('Sequencer Gate to Envelope Gate');
   await page.keyboard.press('Escape');
@@ -82,8 +93,8 @@ test('one cable is unplugged by clicking it, and Escape leaves it in', async ({ 
 });
 
 test('a double click unplugs a cable, and one Undo puts it back', async ({ page }) => {
-  const a = await middle(page, 'Sequencer Gate, output'), b = await middle(page, 'Envelope Gate, input');
-  await page.mouse.dblclick((a.x + b.x) / 2, a.y + (38 + (b.x - a.x) * 0.085) * 0.75);
+  const point = await pointOn(page, GATE);
+  await page.mouse.dblclick(point.x, point.y);
   await expect(cables(page)).toHaveCount(6);
   await expect(page.locator('.cable-tip')).toHaveCount(0);
   await page.getByRole('button', { name: 'Undo', exact: true }).click();
@@ -91,9 +102,7 @@ test('a double click unplugs a cable, and one Undo puts it back', async ({ page 
 });
 
 test('pointing at a cable says what it carries', async ({ page }) => {
-  const a = await middle(page, 'Sequencer Gate, output'), b = await middle(page, 'Envelope Gate, input');
-  // The lowest point of a cubic is three quarters of the way to its control points.
-  const point = { x: (a.x + b.x) / 2, y: a.y + (38 + (b.x - a.x) * 0.085) * 0.75 };
+  const point = await pointOn(page, GATE);
   await page.mouse.move(point.x, point.y);
   await expect(page.locator('.cable-tip')).toContainText('Sequencer Gate to Envelope Gate');
   await expect(page.locator('.cable-tip')).toContainText('rise and fall with each note');

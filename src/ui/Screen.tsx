@@ -13,7 +13,8 @@ import { store } from './store.ts';
 export function Screen({ def, module }: { def: ModuleDef; module: PatchModule }) {
   const canvas = useRef<HTMLCanvasElement>(null), latest = useRef(module);
   latest.current = module;
-  useEffect(() => addScreen(canvas.current!, def, () => latest.current), [def]);
+  useEffect(() => (canvas.current ? addScreen(canvas.current, def, () => latest.current) : undefined), [def]);
+  if (def.face) { const { live } = def.face; return live ? <canvas ref={canvas} className="face-live" aria-hidden="true" style={{ left: live.x, top: live.y, width: live.w, height: live.h }} /> : null; }
   return (
     <div className="screen">
       <canvas ref={canvas} aria-hidden="true" hidden={def.type === 'note'} />

@@ -46,9 +46,14 @@ function knownJacks(id: string) {
 
 export const ModulePanel = memo(function ModulePanel({ module, dragged, onGrab }: PanelProps) {
   const def = defOf(module), name = def?.name ?? module.type, { id } = module;
-  const pick = usePicked(id), jacks = def ?? knownJacks(id), [about, setAbout] = useState(false), closeAbout = useCallback(() => setAbout(false), []);
+  const face = def?.face, pick = usePicked(id), jacks = def ?? knownJacks(id), [about, setAbout] = useState(false), closeAbout = useCallback(() => setAbout(false), []);
+  const inputs = jacks.inputs.map(jack => <Jack key={`in ${jack.id}`} module={id} moduleName={name} jack={jack} direction="in" />);
+  const outputs = jacks.outputs.map(jack => <Jack key={`out ${jack.id}`} module={id} moduleName={name} jack={jack} direction="out" />);
   return (
-    <section className={`mod${dragged ? ' mod-dragged' : ''}${pick === 'picked' ? ' mod-picked' : ''}`} data-id={id} data-type={module.type} aria-label={name} style={{ '--w': def?.width ?? 200 } as CSSProperties}>
+    <section className={`mod${face ? ' mod-face' : ''}${dragged ? ' mod-dragged' : ''}${pick === 'picked' ? ' mod-picked' : ''}`} data-id={id} data-type={module.type} aria-label={name}
+      style={{ '--w': def?.width ?? 200, ...(face ? { '--ground': face.ground, '--ink': face.ink } : {}) } as CSSProperties}>
+      {/* Our own drawing, and the same for every one of its kind. */}
+      {face && <svg className="mod-art" viewBox={`0 0 ${def.width} 368`} aria-hidden="true" dangerouslySetInnerHTML={{ __html: face.art }} />}
       {pick && <button type="button" className="mod-cover" aria-label={`Pick ${name}`} aria-pressed={pick === 'picked'} disabled={pick === 'never'} onClick={() => togglePicked(id)}>{pick === 'never' ? <span>Stays outside</span> : null}</button>}
       <header>
         <button type="button" className="mod-grab" aria-label={`${name}, move with Alt and the arrow keys`} aria-description={def?.help} onPointerDown={event => onGrab(event, id)}
@@ -73,13 +78,10 @@ export const ModulePanel = memo(function ModulePanel({ module, dragged, onGrab }
       {about && def && <About def={def} onClose={closeAbout} />}
       {def ? <Screen def={def} module={module} /> : <p className="mod-missing">This module is not in this version of the rack.</p>}
       {def && <div className="knobs">
-        {def.knobs.map(knob => <Knob key={knob.id} def={knob} module={name} value={module.knobs[knob.id] ?? knob.default}
+        {def.knobs.map(knob => <Knob key={knob.id} def={knob} module={name} value={module.knobs[knob.id] ?? knob.default} place={face?.knobs[knob.id]}
           onChange={value => store.edit(patch => setKnob(patch, id, knob.id, value), `${id}.${knob.id}`)} />)}
       </div>}
-      <div className="jacks">
-        {jacks.inputs.map(jack => <Jack key={`in ${jack.id}`} module={id} moduleName={name} jack={jack} direction="in" />)}
-        {jacks.outputs.map(jack => <Jack key={`out ${jack.id}`} module={id} moduleName={name} jack={jack} direction="out" />)}
-      </div>
+      {face ? <><div className="jacks jacks-in">{inputs}</div><div className="jacks jacks-out">{outputs}</div></> : <div className="jacks">{inputs}{outputs}</div>}
     </section>
   );
 }, (before, after) => before.module === after.module && before.dragged === after.dragged && before.onGrab === after.onGrab);

@@ -37,8 +37,21 @@ export interface Processor {
 export interface DrawState { time: number; knobs: Record<string, number>; data: unknown; view: Float32Array }
 export type Draw = (c: CanvasRenderingContext2D, w: number, h: number, s: DrawState) => void;
 
+// A panel with a picture, in place of the plain one. Everything is measured from its top left corner;
+// it is as wide as the module and 368 high. The inputs and outputs are in two rows along the bottom.
+export type KnobPlace = { x: number; y: number; r: number } | { x: number; top: number; travel: number };
+export interface Face {
+  ground: string; ink: string;
+  // SVG, drawn once.
+  art: string;
+  knobs: Record<string, KnobPlace>;
+  // The part of the picture that moves, drawn over the rest.
+  live?: { x: number; y: number; w: number; h: number; draw: Draw };
+}
+
 export interface ModuleDef {
   type: string; name: string; job: Job; width: number;
+  face?: Face;
   help: string; tryThis: string; credit?: string;
   // The compiled code it runs, if it is someone else's (modules/port.ts).
   port?: string;

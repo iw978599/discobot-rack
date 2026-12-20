@@ -28,7 +28,7 @@ function draw(canvas: HTMLCanvasElement, { def, module, lamps }: Drawn, time: nu
   lamps.forEach((lamp, at) => lamp.style.setProperty('--lit', Math.sqrt(Math.min(1, (levels[at] ?? 0) / (def.outputs[at].signal === 'gate' || def.outputs[at].signal === 'move' ? 10 : 5))).toFixed(2)));
   c.save();
   // A drawing that fails leaves its own screen blank, and the others go on.
-  try { def.draw(c, w, h, { time, knobs: now.knobs, data: now.data ?? def.data, view: host.viewOf(now.id) }); } catch (error) {
+  try { (def.face?.live?.draw ?? def.draw)(c, w, h, { time, knobs: now.knobs, data: now.data ?? def.data, view: host.viewOf(now.id) }); } catch (error) {
     if (!failed.has(def.type)) console.error(`${def.name} could not be drawn:`, error);
     failed.add(def.type);
   }

@@ -39,10 +39,10 @@ test('a copy sits next to the original with its settings but no cables', () => {
 
 test('modules move within and between rows, and empty rows close up', () => {
   let p = moveModule(openingPatch(), 'm1', 0, 2);
-  assert.deepEqual(rows(p), ['m2 m3 m1 m4 m5 m6']);
+  assert.deepEqual(rows(p), ['m2 m3 m1 m5 m6', 'm4']);
   p = moveModule(p, 'm1', 1, 0);
-  assert.deepEqual(rows(p), ['m2 m3 m4 m5 m6', 'm1']);
-  p = moveModule(p, 'm1', 0, 99);
+  assert.deepEqual(rows(p), ['m2 m3 m5 m6', 'm1 m4']);
+  p = moveModule(moveModule(p, 'm1', 0, 99), 'm4', 0, 2);
   assert.deepEqual(rows(p), ['m2 m3 m4 m5 m6 m1']);
   for (const id of ['m2', 'm3', 'm4', 'm5', 'm6']) p = moveModule(p, id, 3, 99);
   assert.equal(Math.max(...p.modules.map(m => m.row)), rows(p).length - 1);
@@ -152,7 +152,7 @@ test('bad settings become good ones', () => {
     { id: 'again', from: { module: 'm4', jack: 'out' }, to: { module: 'm2', jack: 'pitch' } });
   p.modules.push(null, { id: 'm1', type: 'lfo' }, { type: 'lfo' });
   const { patch } = read(p);
-  assert.deepEqual(by(patch, 'm3').knobs, { cutoff: 600, peak: 0.3, amount: 1 });
+  assert.deepEqual(by(patch, 'm3').knobs, { cutoff: 600, peak: 0.3, amount: 1, drive: 0 });
   assert.equal(patch.modules.length, 6);
   assert.equal(patch.cables.length, 7);
   assert.ok(patch.tempo >= 20 && patch.volume >= 0 && patch.volume <= 1);
