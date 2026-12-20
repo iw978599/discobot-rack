@@ -53,7 +53,9 @@ export function readText(text: string): ReadResult {
   return readPatch(value);
 }
 
-export function fileName(name: string): string {
+// A patch's name as a file may have it.
+export function safeName(name: string): string {
   const safe = name.replace(/[^\p{L}\p{N} _.-]+/gu, ' ').replace(/^[ .]+|[ .]+$/g, '');
-  return `${safe || 'My rack'}.rack.json`;
+  return safe || 'My rack';
 }
+export const fileName = (name: string) => `${safeName(name)}.rack.json`;

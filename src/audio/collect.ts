@@ -28,6 +28,8 @@ export class Collector {
     this.at += left.length;
     return this.at + left.length > this.size ? this.finish() : done;
   }
+  // What there is of a block that is not yet full.
+  flush(): Block | null { return this.at > 0 ? this.finish() : null; }
   private finish(): Block {
     const { at, start } = this;
     this.at = 0;
