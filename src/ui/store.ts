@@ -97,6 +97,7 @@ class RackStore {
 
 export const host = new AudioHost();
 export const store = new RackStore(opening(), host);
+host.onPortFailed = () => store.say('One of the modules could not be loaded, and is silent. Check your connection, then change anything in the rack to try again.');
 export const usePatchStore = () => useSyncExternalStore(store.subscribe, store.snapshot);
 export const useSound = () => { useSyncExternalStore(host.subscribe, host.snapshot); return host; };
 export const playOrStop = () => { if (store.guest) return; if (host.run === 'playing') host.stop(); else void host.start('playing'); };

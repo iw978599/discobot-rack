@@ -12,7 +12,8 @@
     "typecheck": "tsc --noEmit",
     "test": "node --import tsx --test \"test/*.test.ts\"",
     "test:browser": "playwright test",
-    "new-module": "node scripts/new-module.mjs"
+    "new-module": "node scripts/new-module.mjs",
+    "cost": "node --import tsx scripts/cost.ts"
   },
   "dependencies": {
     "@fontsource/barlow-condensed": "5.3.0",

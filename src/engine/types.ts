@@ -40,6 +40,8 @@ export type Draw = (c: CanvasRenderingContext2D, w: number, h: number, s: DrawSt
 export interface ModuleDef {
   type: string; name: string; job: Job; width: number;
   help: string; tryThis: string; credit?: string;
+  // The compiled code it runs, if it is someone else's (modules/port.ts).
+  port?: string;
   knobs: KnobDef[]; inputs: JackDef[]; outputs: JackDef[];
   // Settings that are not knobs, and what makes anything at all into safe ones.
   data?: unknown;

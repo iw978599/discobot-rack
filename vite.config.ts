@@ -47,8 +47,8 @@ function serviceWorker(): Plugin {
       const hash = createHash('sha256'), files = ['./'];
       for (const [name, output] of Object.entries(bundle)) {
         if (name === 'index.html') continue;
-        // Every browser that can run the rack takes the smaller woff2.
-        if (!name.endsWith('.woff')) files.push(name);
+        // Every browser that can run the rack takes the smaller woff2, and few racks need all the .wasm.
+        if (!/\.(woff|wasm)$/.test(name)) files.push(name);
         hash.update(name).update(output.type === 'chunk' ? output.code : output.source);
       }
       for (const name of readdirSync(here('public'))) { files.push(name); hash.update(name).update(readFileSync(here(`public/${name}`))); }

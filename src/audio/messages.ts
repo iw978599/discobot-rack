@@ -1,11 +1,14 @@
 import type { RackEngine, Run, Sync, TimedEvent } from '../engine/RackEngine.ts';
 import type { Block } from './collect.ts';
 import type { Facts } from '../modules/describe.ts';
+import { givePort } from '../modules/port.ts';
 import type { Patch } from '../patch/types.ts';
 
 // What the page and the audio thread say to each other.
 export type ToWorklet =
   | { type: 'patch'; patch: Patch }
+  // The code of a ported module.
+  | { type: 'port'; name: string; module: WebAssembly.Module }
   | { type: 'run'; run: Run }
   | { type: 'message'; module: string; message: unknown }
   | { type: 'visible'; modules: string[] }
@@ -28,11 +31,12 @@ export type FromWorklet =
   | { type: 'recorded'; block: Block | null; end: boolean };
 
 // The audio thread's side: the engine, and the modules whose numbers the page wants.
-export interface Receiver { engine: RackEngine; visible: string[]; streaming?: boolean; recording?: boolean }
+export interface Receiver { engine: RackEngine; visible: string[]; patch?: Patch; streaming?: boolean; recording?: boolean }
 
 export function handle(receiver: Receiver, message: ToWorklet): void {
   switch (message?.type) {
-    case 'patch': receiver.engine.setPatch(message.patch); break;
+    case 'patch': receiver.patch = message.patch; receiver.engine.setPatch(message.patch); break;
+    case 'port': givePort(message.name, message.module); if (receiver.patch) receiver.engine.setPatch(receiver.patch); break;
     case 'run': receiver.engine.setRun(message.run); break;
     case 'message': receiver.engine.message(message.module, message.message); break;
     case 'visible': receiver.visible = message.modules; break;

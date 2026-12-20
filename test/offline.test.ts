@@ -52,6 +52,15 @@ test('what is kept is fetched anew, not taken from an older build', async () => 
   assert.deepEqual(asked, ['reload', 'reload', 'reload']);
 });
 
+test('the code of a module is fetched when first used, and kept', async () => {
+  const { caches, run, get } = worker({});
+  await run('install');
+  assert.match((await get('assets/voices-abc.wasm')).body, /^network/);
+  assert.match(await get('assets/voices-abc.wasm'), /^network/);
+  await get('assets/other.js');
+  assert.ok(![...caches.get('rack-app-new')!.keys()].some(url => url.endsWith('other.js')));
+});
+
 test('other addresses are left to the browser', async () => {
   const { run } = worker({});
   assert.equal(await run('fetch', { request: { url: 'https://elsewhere.test/x', method: 'GET', mode: 'cors' } }), undefined);

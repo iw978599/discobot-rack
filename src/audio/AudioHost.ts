@@ -3,6 +3,7 @@ import type { Run, TimedEvent } from '../engine/RackEngine.ts';
 import type { LinkSound, NoteEvent, Transport } from '../guest/GuestLink.ts';
 import { ctxAtWall, wallAtCtx } from '../guest/clock.ts';
 import type { Patch } from '../patch/types.ts';
+import { loadPort, portsOf } from './ports.ts';
 import { Recording } from './recording.ts';
 import workletUrl from 'virtual:audio-worklet';
 import { staleViews, type CableView, type FromWorklet, type ToWorklet } from './messages.ts';
@@ -55,6 +56,9 @@ export class AudioHost implements LinkSound {
   private recordingEnded: (() => void) | null = null;
   onBlock: (source: string | null, wall: number, sampleRate: number, left: Float32Array, right: Float32Array) => void = () => {};
   onNotesLate: (ms: number) => void = () => {};
+  // The code of a module could not be fetched.
+  onPortFailed: () => void = () => {};
+  private ports = new Map<string, WebAssembly.Module>();
 
   subscribe = (listener: () => void) => { this.listeners.add(listener); return () => { this.listeners.delete(listener); }; };
   // Changes whenever state, run or load does, for useSyncExternalStore.
@@ -93,6 +97,7 @@ export class AudioHost implements LinkSound {
       context.onstatechange = () => this.look();
       this.context = context;
       this.node = node;
+      for (const [name, module] of this.ports) this.send({ type: 'port', name, module });
       if (this.patch) this.send({ type: 'patch', patch: this.patch });
       this.send({ type: 'visible', modules: this.visible });
       this.send({ type: 'watch', cable: this.watching });
@@ -158,6 +163,13 @@ export class AudioHost implements LinkSound {
     for (const id of staleViews(this.patch, patch)) this.views.delete(id);
     this.patch = patch;
     this.send({ type: 'patch', patch });
+    for (const name of portsOf(patch)) if (!this.ports.has(name)) this.fetchPort(name);
+  }
+  private fetching = new Set<string>();
+  private fetchPort(name: string): void {
+    if (this.fetching.has(name)) return;
+    this.fetching.add(name);
+    loadPort(name).then(module => { this.ports.set(name, module); this.send({ type: 'port', name, module }); }, () => this.onPortFailed()).finally(() => this.fetching.delete(name));
   }
   message(module: string, message: unknown): void {
     const sent: ToWorklet = { type: 'message', module, message };
