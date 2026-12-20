@@ -1,0 +1,46 @@
+name: Ports
+
+# Builds the ported modules from ports/, tries each one, and checks that what is committed in src/ports
+# is exactly what that source builds. To update src/ports, download this run's artifact and commit it.
+on:
+  push:
+    branches-ignore: [main]
+    paths: ['ports/**', 'src/ports/**', '.github/workflows/ports.yml']
+  pull_request:
+    paths: ['ports/**', 'src/ports/**', '.github/workflows/ports.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      EMSDK_VERSION: 4.0.10
+    steps:
+      - uses: actions/checkout@v6
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@v6
+        with: { node-version: 22 }
+      - uses: actions/cache@v4
+        with:
+          path: ~/emsdk
+          key: emsdk-${{ env.EMSDK_VERSION }}
+      - name: Install Emscripten
+        run: |
+          [ -d ~/emsdk ] || git clone -q https://github.com/emscripten-core/emsdk.git ~/emsdk
+          ~/emsdk/emsdk install "$EMSDK_VERSION" > /dev/null
+          ~/emsdk/emsdk activate "$EMSDK_VERSION" > /dev/null
+      - name: Build
+        run: |
+          source ~/emsdk/emsdk_env.sh 2> /dev/null
+          bash ports/build.sh "$RUNNER_TEMP/ports" "$PWD/built"
+      - uses: actions/upload-artifact@v4
+        with: { name: ports, path: built }
+      - name: Try each one
+        run: node ports/smoke.mjs built
+      - name: Compare with what is committed
+        run: |
+          if ls src/ports/*.wasm > /dev/null 2>&1; then
+            for file in built/*.wasm; do cmp "$file" "src/ports/$(basename "$file")"; done
+          else echo "Nothing is committed in src/ports yet."; fi
