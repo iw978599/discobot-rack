@@ -11,7 +11,7 @@ interface Help { target: HTMLElement; title: string; lines: string[]; beside: bo
 // What there is to say about whatever is at an element: a knob, a jack, or the module they are on.
 function helpFor(element: Element | null): Help | null {
   const panel = element?.closest<HTMLElement>('.mod');
-  const def = defOf(store.patch.modules.find(module => module.id === panel?.dataset.id)?.type ?? '');
+  const def = defOf(store.patch.modules.find(module => module.id === panel?.dataset.id));
   // The panel's own buttons and lists say what they do themselves.
   if (!panel || !def || element!.closest('.menu, .about-button') || panel.querySelector('.about') || document.querySelector('.tour:not(.tutorial)')) return null;
   const part = element!.closest<HTMLElement>('[data-help]');

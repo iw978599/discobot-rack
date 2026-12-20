@@ -50,8 +50,8 @@ function isDone(patch: Patch, names: Map<string, string>, action: Action): boole
   }
   const module = patch.modules.find(entry => entry.id === names.get(action.name));
   if (!module) return false;
-  if (action.kind === 'notes') return JSON.stringify(module.data) === JSON.stringify(defOf(module.type)!.checkData!(sequence(action.notes)));
-  const knob = defOf(module.type)!.knobs.find(entry => entry.id === action.knob)!, value = module.knobs[action.knob];
+  if (action.kind === 'notes') return JSON.stringify(module.data) === JSON.stringify(defOf(module)!.checkData!(sequence(action.notes)));
+  const knob = defOf(module)!.knobs.find(entry => entry.id === action.knob)!, value = module.knobs[action.knob];
   // By hand, near enough is right: ears would not know. One that counts must be exact.
   return knob.options || knob.step >= 1 && !knob.curve && knob.max - knob.min <= 20 ? value === action.value : Math.abs(positionOf(knob, value) - positionOf(knob, action.value)) <= 0.04;
 }
@@ -85,7 +85,7 @@ export const samplePatch = (sample: Sample): Patch => sample.steps.reduce((patch
 
 // What an action is, in the words on the panels. Two modules of a kind are told apart by what they are for.
 function defFor(sample: Sample, name: string): { def: ModuleDef; called: string } {
-  const made = adds(sample).find(action => action.name === name)!, def = defOf(made.type)!;
+  const made = adds(sample).find(action => action.name === name)!, def = defOf(made)!;
   return { def, called: made.called ? `${made.called} ${def.name}` : def.name };
 }
 export function wordsFor(sample: Sample, action: Action): string {

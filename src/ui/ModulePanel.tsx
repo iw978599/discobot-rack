@@ -1,12 +1,18 @@
 import { memo, useCallback, useState, type CSSProperties, type PointerEvent } from 'react';
 import { defOf, duplicateModule, moveModule, removeModule, setKnob } from '../patch/ops.ts';
+import { MADE } from '../patch/made.ts';
+import { unpack } from '../patch/making.ts';
+import { madeFile, madeFileName, nameOfMade } from '../patch/yours.ts';
 import type { PatchModule } from '../patch/types.ts';
 import { About } from './HelpTip.tsx';
 import { JOBS } from './findModules.ts';
 import { Jack } from './Jack.tsx';
 import { Knob } from './Knob.tsx';
 import { Menu, MenuItem } from './Menu.tsx';
+import { download } from './download.ts';
+import { openUp, togglePicked, usePicked } from './making.ts';
 import { Screen } from './Screen.tsx';
+import { yours } from './start.ts';
 import { store } from './store.ts';
 
 interface PanelProps {
@@ -39,19 +45,26 @@ function knownJacks(id: string) {
 }
 
 export const ModulePanel = memo(function ModulePanel({ module, dragged, onGrab }: PanelProps) {
-  const def = defOf(module.type), name = def?.name ?? module.type, { id } = module;
-  const jacks = def ?? knownJacks(id), [about, setAbout] = useState(false), closeAbout = useCallback(() => setAbout(false), []);
+  const def = defOf(module), name = def?.name ?? module.type, { id } = module;
+  const pick = usePicked(id), jacks = def ?? knownJacks(id), [about, setAbout] = useState(false), closeAbout = useCallback(() => setAbout(false), []);
   return (
-    <section className={`mod${dragged ? ' mod-dragged' : ''}`} data-id={id} data-type={module.type} aria-label={name} style={{ '--w': def?.width ?? 200 } as CSSProperties}>
+    <section className={`mod${dragged ? ' mod-dragged' : ''}${pick === 'picked' ? ' mod-picked' : ''}`} data-id={id} data-type={module.type} aria-label={name} style={{ '--w': def?.width ?? 200 } as CSSProperties}>
+      {pick && <button type="button" className="mod-cover" aria-label={`Pick ${name}`} aria-pressed={pick === 'picked'} disabled={pick === 'never'} onClick={() => togglePicked(id)}>{pick === 'never' ? <span>Stays outside</span> : null}</button>}
       <header>
         <button type="button" className="mod-grab" aria-label={`${name}, move with Alt and the arrow keys`} aria-description={def?.help} onPointerDown={event => onGrab(event, id)}
           onKeyDown={event => { if (event.altKey && event.key.startsWith('Arrow')) { event.preventDefault(); nudge(id, event.key); } }}>
           <span className="mod-name">{name}</span>
-          {def && <span className="mod-job">{JOBS.find(([job]) => job === def.job)![1]}</span>}
+          {def && <span className="mod-job">{module.type === MADE ? 'Yours' : JOBS.find(([job]) => job === def.job)![1]}</span>}
         </button>
         {def && <button type="button" className="about-button" aria-label={`About ${name}`} onPointerDown={event => { if (about) event.stopPropagation(); }} onClick={() => setAbout(!about)}>?</button>}
         <Menu label={`${name} menu`} button={<svg className="icon" viewBox="0 0 10 10" aria-hidden="true"><path d="M0 3h10L5 8z" /></svg>}>
           {close => <>
+            {module.type === MADE && <>
+              <MenuItem onPick={() => { close(); openUp(id); }}>Open it up</MenuItem>
+              <MenuItem onPick={() => { close(); store.edit(patch => unpack(patch, id).patch); }}>Unpack</MenuItem>
+              <MenuItem onPick={() => { close(); store.say(yours.keep(module) ? `${nameOfMade(module)} is in Yours, at the top of Add module.` : 'This browser could not keep it. Use Save as file instead.'); }}>Keep in Yours</MenuItem>
+              <MenuItem onPick={() => { close(); download(madeFileName(module), madeFile(module), 'application/json'); }}>Save as file</MenuItem>
+            </>}
             {def && <MenuItem onPick={() => { close(); store.edit(patch => duplicateModule(patch, id).patch); }}>Duplicate</MenuItem>}
             <MenuItem onPick={() => { close(); store.edit(patch => removeModule(patch, id)); }}>Remove</MenuItem>
           </>}

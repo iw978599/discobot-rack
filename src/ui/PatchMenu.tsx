@@ -1,11 +1,15 @@
 import { useRef, useState, type ReactNode } from 'react';
 import { fileName, readText } from '../patch/files.ts';
 import { openingPatch } from '../patch/opening.ts';
+import { addMade } from '../patch/making.ts';
 import { setName } from '../patch/ops.ts';
+import { nameOfMade, readMadeFile } from '../patch/yours.ts';
 import type { Patch } from '../patch/types.ts';
 import { cloud, said, useUser } from '../account/start.ts';
 import type { CloudHome } from '../account/racks.ts';
 import { useLink } from '../guest/start.ts';
+import { showModule } from './AddModule.tsx';
+import { beginPicking } from './making.ts';
 import { Dialog } from './Dialog.tsx';
 import { ExportDialog } from './ExportDialog.tsx';
 import { download } from './download.ts';
@@ -43,7 +47,15 @@ async function saveToAccount(home: CloudHome, over?: number): Promise<Overtaken 
 const exportFile = (patch: Patch) => download(fileName(patch.name), JSON.stringify(patch, null, 1), 'application/json');
 
 async function importFile(file: File) {
-  const read = readText(await file.text().catch(() => ''));
+  const text = await file.text().catch(() => ''), made = readMadeFile(text);
+  if (made) {
+    let id = '';
+    store.edit(patch => { const added = addMade(patch, made); id = added.id; return added.patch; });
+    showModule(id);
+    store.say(`Added ${nameOfMade(made)}. Keep in Yours, in its menu, lets you use it again.`);
+    return;
+  }
+  const read = readText(text);
   if (read.ok) { store.replace(read.patch); store.say(`Opened ${read.patch.name}.`); } else store.say(read.reason);
 }
 
@@ -63,6 +75,7 @@ export function PatchMenu({ label, before, after }: { label: string; before?: (s
             {before?.(shut)}
             {item('New rack', () => store.replace(openingPatch()))}
             {item('Empty rack', () => store.replace({ ...patch, name: 'My rack', modules: [], cables: [] }))}
+            {item('Make a module', beginPicking)}
             {item('Sample patches', () => showGuide('samples'))}
             {item('Open', () => setOpen('open'))}
             {item('Save', () => { const home = accountHome(patch); if (home && cloud.hasHome(home)) send(home); else if (library.hasHome(patch, browserHome(patch))) save(); else nameIt(); })}

@@ -1,5 +1,4 @@
-import { MODULES } from '../modules/index.ts';
-import type { Patch } from '../patch/types.ts';
+import { portsNeeded } from '../patch/made.ts';
 import blender from '../ports/blender.wasm?url';
 import grains from '../ports/grains.wasm?url';
 import resonator from '../ports/resonator.wasm?url';
@@ -12,7 +11,7 @@ import voices from '../ports/voices.wasm?url';
 const ADDRESSES: Record<string, string> = { blender, grains, resonator, struck, tidal, tunes, voices };
 const asked = new Map<string, Promise<WebAssembly.Module>>();
 
-export const portsOf = (patch: Patch): string[] => [...new Set(patch.modules.flatMap(({ type }) => (Object.hasOwn(MODULES, type) ? MODULES[type].port : undefined) ?? []))];
+export const portsOf = portsNeeded;
 
 export function loadPort(name: string): Promise<WebAssembly.Module> {
   let port = asked.get(name);

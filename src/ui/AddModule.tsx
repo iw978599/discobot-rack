@@ -1,13 +1,19 @@
 import { useEffect, useRef, useState } from 'react';
 import type { ModuleDef } from '../engine/types.ts';
 import { MODULES } from '../modules/index.ts';
+import { MADE, screenOf, type MadeData } from '../patch/made.ts';
+import { addMade } from '../patch/making.ts';
 import { addModule, defOf } from '../patch/ops.ts';
+import type { Patch } from '../patch/types.ts';
 import { JOBS, findModules } from './findModules.ts';
+import { yours } from './start.ts';
 import { store } from './store.ts';
 
 const views = new Map<string, Float32Array>();
 // What a module's screen shows once something has been plugged into it for a moment.
-function viewAfterUse(def: ModuleDef): Float32Array {
+function viewAfterUse(shown: ModuleDef): Float32Array {
+  // One the player made shows the screen of something inside it.
+  const def = shown.type === MADE ? defOf(screenOf(shown.data as MadeData)) ?? shown : shown;
   let view = views.get(def.type);
   if (!view) {
     const transport = { playing: true, bpm: 120, beat: 0 }, processor = def.create({ sampleRate: 48000, seed: 3, transport });
@@ -24,27 +30,27 @@ function viewAfterUse(def: ModuleDef): Float32Array {
   return view;
 }
 
-function Picture({ def }: { def: ModuleDef }) {
+export function Picture({ def, knobs: turned, size = [176, 128] }: { def: ModuleDef; knobs?: Record<string, number>; size?: [number, number] }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
-    const c = canvas.current!.getContext('2d')!, knobs = Object.fromEntries(def.knobs.map(knob => [knob.id, knob.default]));
+    const c = canvas.current!.getContext('2d')!, knobs = { ...Object.fromEntries(def.knobs.map(knob => [knob.id, knob.default])), ...turned }, wide = turned ? size[0] : 200;
     c.setTransform(1, 0, 0, 1, 0, 0);
-    c.clearRect(0, 0, 176, 128);
-    // Drawn at a panel's size and shown at under half of it.
-    c.scale(0.88, 0.97);
-    def.draw(c, 200, 132, { time: 1, knobs, data: def.data, view: viewAfterUse(def) });
-  }, [def]);
-  return <canvas ref={canvas} width="176" height="128" aria-hidden="true" />;
+    c.clearRect(0, 0, ...size);
+    // In the library it is drawn at a panel's size and shown at under half of it.
+    c.scale(size[0] / wide, size[1] / 132);
+    def.draw(c, wide, 132, { time: 1, knobs, data: def.data, view: viewAfterUse(def) });
+  }, [def, turned, size[0], size[1]]);
+  return <canvas ref={canvas} width={size[0]} height={size[1]} aria-hidden="true" />;
 }
 
 // At the end of the last row, or on a new one if that would put it out of sight.
-function add(type: string) {
+function add(width: number, put: (patch: Patch, row?: number) => { patch: Patch; id: string }) {
   // Worked out from the patch, since the page may not have drawn the last one yet.
   const room = (document.querySelector('.rack-scroll')?.clientWidth ?? 0) - 80, { modules } = store.patch, last = modules.reduce((most, module) => Math.max(most, module.row), 0);
-  const wide = modules.filter(module => module.row === last).reduce((sum, module) => sum + (defOf(module.type)?.width ?? 200) + 3, 0);
-  const row = wide > 0 && wide + MODULES[type].width > Math.max(room, 1255) ? last + 1 : undefined;
+  const wide = modules.filter(module => module.row === last).reduce((sum, module) => sum + (defOf(module)?.width ?? 200) + 3, 0);
+  const row = wide > 0 && wide + width > Math.max(room, 1255) ? last + 1 : undefined;
   let id = '';
-  store.edit(patch => { const added = addModule(patch, type, row); id = added.id; return added.patch; });
+  store.edit(patch => { const added = put(patch, row); id = added.id; return added.patch; });
   showModule(id);
 }
 
@@ -59,6 +65,7 @@ export function showModule(id: string) {
 
 export function AddModule({ onClose }: { onClose: () => void }) {
   const [typed, setTyped] = useState(''), found = findModules(Object.values(MODULES), typed);
+  const [kept, setKept] = useState(() => yours.list()), mine = kept.filter(entry => findModules([defOf(entry.module)!], typed).length);
   const groups = typed.trim() ? [{ title: '', defs: found }] : JOBS.map(([job, title]) => ({ title, defs: found.filter(def => def.job === job) }));
   return (
     <aside className="add" aria-label="Add module" onKeyDown={event => { if (event.key === 'Escape') { event.stopPropagation(); onClose(); } }}>
@@ -67,12 +74,21 @@ export function AddModule({ onClose }: { onClose: () => void }) {
         <button type="button" onClick={onClose}>Close</button>
         <input type="search" autoFocus placeholder="Search by name or by what it does" aria-label="Search modules" value={typed} onChange={event => setTyped(event.target.value)} />
       </div>
-      {found.length === 0 && <p className="add-none">No module matches “{typed.trim()}”. Try a word for what you want to hear, such as echo or drum.</p>}
+      {mine.length > 0 && <section>
+        <h3>Yours</h3>
+        {mine.map(({ id, module }) => { const def = defOf(module)!; return (
+          <div className="add-own" key={id}>
+            <button type="button" className="add-item" data-type={MADE} onClick={() => add(def.width, (patch, row) => addMade(patch, module, row))}><Picture def={def} /><span><b>{def.name}</b>{def.help}</span></button>
+            <button type="button" className="add-forget" aria-label={`Remove ${def.name} from Yours`} onClick={() => { yours.remove(id); setKept(yours.list()); }}>Remove</button>
+          </div>
+        ); })}
+      </section>}
+      {found.length === 0 && mine.length === 0 && <p className="add-none">No module matches “{typed.trim()}”. Try a word for what you want to hear, such as echo or drum.</p>}
       {groups.filter(group => group.defs.length).map(group => (
         <section key={group.title}>
           {group.title && <h3>{group.title}</h3>}
           {group.defs.map(def => (
-            <button type="button" className="add-item" data-type={def.type} key={def.type} onClick={() => add(def.type)}>
+            <button type="button" className="add-item" data-type={def.type} key={def.type} onClick={() => add(def.width, (patch, row) => addModule(patch, def.type, row))}>
               <Picture def={def} />
               <span><b>{def.name}</b>{def.help}</span>
             </button>
