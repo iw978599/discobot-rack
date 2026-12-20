@@ -28,8 +28,8 @@ PORT_EXPORT(port_render) void port_render() {
   more.trigger_patched = set_[7] > 0.5f;
   more.trigger = in_[0][kFrames - 1] > 1.0f ? 1.0f : 0.0f;
   more.level = 1.0f;
-  // The game chip has an envelope of its own, which takes no notice of Decay. This leaves it off.
-  more.timbre_patched = patch.engine == 7;
+  // The game chip has an envelope of its own, set by this and not by the decay: the lower, the longer.
+  patch.timbre_modulation_amount = patch.engine == 7 ? 0.8f - 0.6f * patch.decay : 0.0f;
   plaits::Voice::Frame frames[kFrames];
   voice.Render(patch, more, frames, kFrames);
   for (int i = 0; i < kFrames; ++i) {
