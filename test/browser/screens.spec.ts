@@ -25,6 +25,7 @@ test('a Trigger Grid step is lit by click and by key, and Undo puts it out', asy
 
 test('a note to self is written in, without playing the rack, and is kept', async ({ page }) => {
   const box = (await add(page, 'note')).getByRole('textbox', { name: 'Note to self' });
+  await expect(page.locator('.mod[data-type="note"] canvas')).toBeHidden();
   await box.click();
   await page.keyboard.type('turn this up slowly');
   await expect(box).toHaveValue('turn this up slowly');

@@ -18,14 +18,14 @@ export const chance: ModuleDef = {
   ],
   create: ({ seed }) => {
     const random = new Noise(seed), edge = new Edge();
-    let won = false;
+    let won = false, open = false;
     return {
       process(inputs, outputs, knobs) {
         if (edge.rose(inputs[0])) won = (random.next() + 1) / 2 < clamp(knobs[0] + inputs[1] / 10, 0, 1);
-        const open = inputs[0] > 1;
+        open = inputs[0] > 1;
         outputs[0] = open && won ? GATE_VOLTS : 0; outputs[1] = open && !won ? GATE_VOLTS : 0;
       },
-      view(target) { target[0] = edge['high' as never] ? (won ? 1 : -1) : 0; return 1; },
+      view(target) { target[0] = open ? (won ? 1 : -1) : 0; return 1; },
     };
   },
   draw(c, w, h, s) {

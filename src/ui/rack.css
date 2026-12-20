@@ -112,6 +112,7 @@ button { cursor: pointer; background: none; border: 0; }
 .screen { position: relative; height: 128px; flex: none; margin-top: 4px; border: 1px solid var(--edge-deep); border-radius: var(--corner-control); box-shadow: 0 1px 0 #ffffff1c, inset 0 0 14px #000; overflow: hidden; background: linear-gradient(#ffb0000f 1px, transparent 1px) 0 -1px / 100% 16px, linear-gradient(90deg, #ffb0000f 1px, transparent 1px) -1px 0 / 16px 100%, var(--surface-display); }
 .screen::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(168deg, #ffffff12, #ffffff05 34%, transparent 34.5%); }
 .screen canvas { display: block; width: 100%; height: 100%; }
+.screen canvas[hidden], .jacks:empty { display: none; }
 .steps { position: absolute; inset: 0; display: flex; padding: 0 8px; z-index: 1; }
 .step { flex: 1; cursor: ns-resize; touch-action: none; display: flex; justify-content: center; }
 .step span { margin-top: 4px; font: 400 var(--type-caption) var(--led-font); letter-spacing: 0; color: var(--text); opacity: 0; pointer-events: none; }
