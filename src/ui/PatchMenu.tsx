@@ -18,6 +18,7 @@ import { Menu, MenuItem } from './Menu.tsx';
 import { OpenDialog } from './OpenDialog.tsx';
 import { library } from './start.ts';
 import { store, usePatchStore } from './store.ts';
+import { tidyUp } from './tidyUp.ts';
 
 const NOT_SAVED = 'This browser could not save the patch. Use Export file to keep it.';
 
@@ -75,6 +76,7 @@ export function PatchMenu({ label, before, after }: { label: string; before?: (s
             {before?.(shut)}
             {item('New rack', () => store.replace(openingPatch()))}
             {item('Empty rack', () => store.replace({ ...patch, name: 'My rack', modules: [], cables: [] }))}
+            {item('Tidy up', tidyUp)}
             {item('Make a module', beginPicking)}
             {item('Sample patches', () => showGuide('samples'))}
             {item('Open', () => setOpen('open'))}
