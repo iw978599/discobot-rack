@@ -11,6 +11,7 @@ see what it does. Add module has the rest, 30 in all, found by name or by what t
   and read what is going through it, and double-click it to unplug it.
 - **Knobs:** drag, scroll, use the arrow keys, or type a value. The middle mouse button puts one back.
 - **Playing:** add a Keyboard, and use A to K on the computer keyboard, with Z and X for the octave.
+- **Sample patches:** eight racks to open, or to build step by step with a tutorial, in the Patch menu.
 - **Saving:** the rack is kept in this browser as you work. The Patch menu saves racks by name and as files.
 - **Flock** (a swarm of oscillators that gathers onto your note) and **Translator** (says in words
   what any cable carries) are our own.

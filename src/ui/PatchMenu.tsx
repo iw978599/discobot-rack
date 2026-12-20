@@ -4,6 +4,7 @@ import { openingPatch } from '../patch/opening.ts';
 import { setName } from '../patch/ops.ts';
 import type { Patch } from '../patch/types.ts';
 import { Dialog } from './Dialog.tsx';
+import { showGuide } from './guide.ts';
 import { Menu, MenuItem } from './Menu.tsx';
 import { library } from './start.ts';
 import { store, usePatchStore } from './store.ts';
@@ -43,6 +44,7 @@ export function PatchMenu({ label, before, after }: { label: string; before?: (s
             {before?.(shut)}
             {item('New rack', () => store.replace(openingPatch()))}
             {item('Empty rack', () => store.replace({ ...patch, name: 'My rack', modules: [], cables: [] }))}
+            {item('Sample patches', () => showGuide('samples'))}
             {item('Open', () => { setKept(library.list()); setOpen('open'); })}
             {item('Save', () => { if (library.hasHome(patch, store.homes.of(patch))) save(); else nameIt(); })}
             {item('Save as', nameIt)}
