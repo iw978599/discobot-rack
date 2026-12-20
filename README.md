@@ -11,6 +11,8 @@ see what it does. Add module has the rest, more than sixty in all, found by name
   and read what is going through it, and double-click it to unplug it.
 - **Knobs:** drag, scroll, use the arrow keys, or type a value. The middle mouse button puts one back.
 - **Playing:** add a Keyboard, and use A to K on the computer keyboard, with Z and X for the octave.
+- **Tidy up**, in the Patch menu, puts a muddled rack in order: each voice together, read from left to right, and the
+  Output last. In a busy rack, pointing at a module fades the cables that are not its own.
 - **Your own modules:** Make a module, in the Patch menu, turns several modules into one, with the knobs and jacks you
   choose on its front. No code is needed. It can be opened up, unpacked, kept for other racks, or given to a friend as a file.
 - **Sample patches:** fifteen racks to open, or to build step by step with a tutorial, in the Patch menu.

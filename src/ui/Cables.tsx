@@ -4,7 +4,11 @@ import type { Patch, PatchCable } from '../patch/types.ts';
 import { CableTip } from './CableTip.tsx';
 import { cablePath, jackKey, type Point } from './cableShape.ts';
 import { store } from './store.ts';
+import { SETTLED } from './tidyUp.ts';
 import { usePatching } from './usePatching.ts';
+
+// With more cables than this, those of the module under the pointer are picked out.
+const MANY = 8;
 
 // Where every jack is, in the rack's own measure.
 function jackPoints(rack: HTMLElement): Map<string, Point> {
@@ -33,6 +37,15 @@ export function Cables({ patch }: { patch: Patch }) {
     window.addEventListener('keydown', key);
     return () => { window.removeEventListener('pointerdown', away); window.removeEventListener('keydown', key); };
   }, [picked]);
+  const [near, setNear] = useState<string | null>(null);
+  useEffect(() => {
+    const rack = layer.current!.parentElement!;
+    const look = (event: PointerEvent) => { if (event.pointerType !== 'touch') setNear(event.buttons ? null : (event.target as Element).closest<HTMLElement>('.mod')?.dataset.id ?? null); };
+    const leave = () => setNear(null);
+    rack.addEventListener('pointerover', look);
+    rack.addEventListener('pointerleave', leave);
+    return () => { rack.removeEventListener('pointerover', look); rack.removeEventListener('pointerleave', leave); };
+  }, []);
   const { held, lifted, pointer } = usePatching();
   // The rack is this layer's parent. A ref to it from above would not be set yet when these run.
   const layer = useRef<SVGSVGElement>(null);
@@ -42,8 +55,9 @@ export function Cables({ patch }: { patch: Patch }) {
     const measure = () => setPoints(jackPoints(rack));
     const observer = new ResizeObserver(measure);
     observer.observe(rack);
+    window.addEventListener(SETTLED, measure);
     void document.fonts?.ready.then(measure);
-    return () => observer.disconnect();
+    return () => { observer.disconnect(); window.removeEventListener(SETTLED, measure); };
   }, []);
 
   const unplug = (id: string) => { setPicked(null); setOver(null); store.edit(now => disconnect(now, id)); };
@@ -52,6 +66,8 @@ export function Cables({ patch }: { patch: Patch }) {
     return a && b ? [{ cable, a, b, path: cablePath(a, b), signal: signalOf(patch, cable.from.module, cable.from.jack) }] : [];
   });
   const shown = picked ?? over, pointed = shown && !held ? drawn.find(entry => entry.cable.id === shown.id)?.cable : undefined;
+  const alone = !pointed && !held && drawn.length > MANY && drawn.some(({ cable }) => cable.from.module === near || cable.to.module === near);
+  const dimmed = (cable: PatchCable) => (pointed ? pointed.id !== cable.id : alone && cable.from.module !== near && cable.to.module !== near);
   const start = held && points.get(jackKey(held)), home = layer.current?.parentElement?.getBoundingClientRect();
   const loose = start && pointer && home ? cablePath(start, { x: pointer.x - home.x, y: pointer.y - home.y }) : null;
   return (
@@ -66,7 +82,7 @@ export function Cables({ patch }: { patch: Patch }) {
       </svg>
       <svg className="cables cables-seen" aria-hidden="true">
         {drawn.map(({ cable, a, b, path, signal }) => (
-          <g key={cable.id} className={`cable signal-${signal}${pointed && pointed.id !== cable.id ? ' cable-dim' : ''}`} data-cable={cable.id}>
+          <g key={cable.id} className={`cable signal-${signal}${dimmed(cable) ? ' cable-dim' : ''}`} data-cable={cable.id}>
             <path className="cable-edge" d={path} /><path className="cable-line" d={path} /><path className="cable-shine" d={path} />
             <circle cx={a.x} cy={a.y} r="7" /><circle cx={b.x} cy={b.y} r="7" />
           </g>
