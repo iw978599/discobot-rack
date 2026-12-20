@@ -7,7 +7,7 @@ test.beforeEach(async ({ page }) => { await page.goto('./'); });
 
 test('pointing at each module says what it does', async ({ page }) => {
   for (const [type, words] of [['sequencer', 'loop of eight notes'], ['oscillator', 'raw tone'], ['filter', 'bright part'], ['envelope', 'rise, fall, hold, fade'], ['amplifier', 'up and down'], ['output', 'your speakers']]) {
-    await page.locator(`.mod[data-type="${type}"] .screen`).hover();
+    await page.locator(`.mod[data-type="${type}"] .mod-name`).hover();
     await expect(tip(page)).toContainText(words);
     await page.mouse.move(2, 900);
     await expect(tip(page)).toHaveCount(0);
