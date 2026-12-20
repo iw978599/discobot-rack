@@ -174,7 +174,8 @@ button { cursor: pointer; background: none; border: 0; }
 .knob-face .knob-hand { stroke: #fff; }
 .knob-face .knob-tip { fill: #ffb000; }
 .knob-face .knob-turn:hover .knob-rim { stroke: #fff; }
-.knob-face .knob-label { height: 14px; margin-top: -5px; color: var(--ink); pointer-events: none; }
+/* The halo keeps a name clear of whatever is drawn behind it. */
+.knob-face .knob-label { height: 14px; margin-top: -5px; color: var(--ink); pointer-events: none; text-shadow: 0 0 2px var(--ground), 0 0 3px var(--ground), 0 0 4px var(--ground), 0 0 6px var(--ground), 0 0 8px var(--ground); }
 .knob-face .knob-text { position: relative; z-index: 1; margin-top: -16px; opacity: 0; }
 .knob-face:hover .knob-text, .knob-face:focus-within .knob-text, .knob-face:active .knob-text { opacity: 1; }
 .knob-slide .knob-turn { order: 2; border-radius: 3px; }

@@ -41,7 +41,9 @@ for (const type of Object.keys(PLATES)) {
   });
 
   for (const [give, from, label] of gives(type)) test(`${type}: ${give}, from ${from}`, () => {
-    const made = renderModule(type, { seconds: 2, inputs }), out = made[giveId(give, label)], input = !plain.outputs.some(jack => jack.id === from);
+    // Discobot's drums are only hit when it says so.
+    const messages = type === 'discobot-drums' ? [0.1, 0.5, 0.9, 1.3].map(at => ({ at, message: { type: 'hit', drum: 'kick', velocity: 1 } })) : [];
+    const made = renderModule(type, { seconds: 2, inputs, messages }), out = made[giveId(give, label)], input = !plain.outputs.some(jack => jack.id === from);
     const source = input ? Float32Array.from(out, (_volts, n) => inputs[from](n / 48000)) : made[from];
     let wrong = 0;
     const checks: Record<Give, (n: number) => boolean> = {

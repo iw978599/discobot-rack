@@ -1,6 +1,18 @@
 import type { Face, KnobPlace, ModuleDef } from '../engine/types.ts';
 import { enrich, type Extras } from './extras.ts';
 import { beams, dots, floor, ridges, ripples, stripes, waves, type Motif } from './motifs.ts';
+import { DRUMS } from './plates/drums.ts';
+import { SPACES } from './plates/spaces.ts';
+import { VOICES } from './plates/voices.ts';
+import { SHAPERS } from './plates/shapers.ts';
+import { BLENDS } from './plates/blends.ts';
+import { TEXTURES } from './plates/textures.ts';
+import { TUNES } from './plates/tunes.ts';
+import { MOVERS } from './plates/movers.ts';
+import { BEATS } from './plates/beats.ts';
+import { NOTES } from './plates/notes.ts';
+import { TOOLS } from './plates/tools.ts';
+import { STUDIO } from './plates/studio.ts';
 
 // The faces of the modules that have not been drawn by hand: a colour, a picture, the window their
 // screen is seen through, and the jacks they have been given (extras.ts). Where everything goes is
@@ -21,7 +33,7 @@ const CORNERS = { sheet: '7px', arch: '70px 70px 7px 7px', port: '46%', leaf: '4
 function layOut(def: ModuleDef, plate: Plate): { wide: number; knobs: Record<string, KnobPlace>; window: NonNullable<Face['window']> } {
   const { knobs } = def, count = knobs.length, jacks = 16 + JACK * Math.max(def.inputs.length, def.outputs.length);
   const least = Math.max(plate.wide ?? def.width, jacks);
-  const layout = plate.layout ?? (!count ? 'bare' : count === 1 && least >= 190 ? 'big' : (count === 2 || count === 4) && least >= 236 ? 'sides' : 'under');
+  const layout = plate.layout ?? (!count ? 'bare' : count === 1 && least >= 250 ? 'big' : (count === 2 || count === 4) && least >= 236 ? 'sides' : 'under');
   const wide = Math.max(least, layout === 'under' || layout === 'desk' ? 16 + count * 49 : layout === 'sides' ? 214 : layout === 'big' ? 190 : 0);
   const places: Record<string, KnobPlace> = {}, across = (n: number, many: number) => Math.round(8 + (wide - 16) / many * (n + 0.5)), shape = CORNERS[plate.glass ?? 'sheet'];
   if (layout === 'sides') {
@@ -63,6 +75,18 @@ export const PLATES: Record<string, Plate> = {
     ground: '#e8d9b5', ink: '#33260f', art: [dots('#c98b3a', 18, 2.6, 0.35), ridges(['#d8a75a', '#c98b3a', '#b87430'], 150, 26, 34, 2), floor('#e8d9b5d0')], layout: 'under',
     turns: ['rate', 'shape'], gives: [['flipped', 'out'], ['rising', 'out']],
   },
+  ...DRUMS,
+  ...SPACES,
+  ...VOICES,
+  ...SHAPERS,
+  ...BLENDS,
+  ...TEXTURES,
+  ...TUNES,
+  ...MOVERS,
+  ...BEATS,
+  ...NOTES,
+  ...TOOLS,
+  ...STUDIO,
 };
 
 // A module with its face and its extra jacks, if it has been given them.
