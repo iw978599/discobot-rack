@@ -10,6 +10,7 @@ static tides::PolySlopeGenerator generator;
 static stmlib::GateFlags flags[8];
 static stmlib::GateFlags last;
 static int outputs = -1;
+static bool begun;
 
 PORT_EXPORT(port_init) void port_init(uint32_t seed) { stmlib::Random::Seed(seed); generator.Init(); }
 
@@ -19,6 +20,12 @@ PORT_EXPORT(port_render) void port_render() {
   const int what = static_cast<int>(set_[1] + 0.5f);
   if (what != outputs) { generator.Reset(); outputs = what; }
   tides::PolySlopeGenerator::OutputSample made[kFrames];
+  if (!begun) {
+    // Once waits for its first trigger. Left to itself it begins with a turn that nobody asked for.
+    begun = true;
+    static const stmlib::GateFlags none[kFrames] = {};
+    if (set_[0] < 0.5f) for (int n = 0; n < 8; ++n) generator.Render(tides::RAMP_MODE_AD, static_cast<tides::OutputMode>(what), tides::RANGE_CONTROL, 0.25f, 0.5f, 0.5f, 0.5f, 0.5f, none, NULL, made, kFrames);
+  }
   generator.Render(
       static_cast<tides::RampMode>(static_cast<int>(set_[0] + 0.5f)), static_cast<tides::OutputMode>(what),
       set_[2] > 0.5f ? tides::RANGE_AUDIO : tides::RANGE_CONTROL,

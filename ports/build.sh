@@ -20,6 +20,20 @@ root="$work/eurorack"
 # The code asks for "stmlib/...", which is a submodule there.
 rm -rf "$root/stmlib" && cp -r "$work/stmlib" "$root/stmlib"
 
+# The one change made to their code. A sound that dies away goes on as numbers too small to write in the
+# usual way, which the original chip rounds to nothing and a browser works out at up to fifty times the
+# cost. A constant 300 dB down, in the filters where it happens, keeps them out of that range.
+tiny() {
+  local file="$root/$1" from="$2" to="$3" wanted="$4"
+  test "$(grep -cF "$from" "$file")" = "$wanted" || { echo "$1 is not as it was: $from" >&2; exit 1; }
+  sed -i "s/$(printf '%s' "$from" | sed 's/[*.[]/\\&/g')/$to/" "$file"
+  ! grep -qF "$from" "$file"
+}
+tiny stmlib/dsp/filter.h 'hp = (in - ' 'hp = (in + 1e-15f - ' 2
+tiny stmlib/dsp/filter.h 'hp = (*in - ' 'hp = (*in + 1e-15f - ' 6
+tiny plaits/dsp/physical_modelling/resonator.h 'hp = (s_in - ' 'hp = (s_in + 1e-15f - ' 1
+tiny stmlib/dsp/dsp.h '* ((in) - out);' '* ((in) + 1e-15f - out);' 1
+
 # TEST gives the plain C++ in place of the chip's own instructions.
 flags=(-O3 -std=c++14 -fno-exceptions -fno-rtti -DTEST -include cstdio -include cstdlib -include cmath -include algorithm
   -Wno-everything -I"$root" -I"$here/src" -ffile-prefix-map="$work"=. -ffile-prefix-map="$here"=ports

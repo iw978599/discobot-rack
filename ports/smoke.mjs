@@ -42,18 +42,36 @@ function run(name, label, set, inputs, outs, { hz, seconds = 2, from = 0.1, quie
   return made;
 }
 const b0 = port => (port.imports.length ? `, imports ${port.imports.join(' ')}` : '');
+const hit0 = t => (t > 0.05 && t < 0.15 ? 10 : 0);
 const C4 = 261.6, hit = gate([0.05, 1]);
 for (let v = 0; v < 24; v++) run('voices', `voice ${v}`, [v, 60, 0.5, 0.5, 0.5, 0.5, 0.5, 1], [gate([0.05, 0.7, 1.4])], [0, 1], v === 8 ? { hz: C4 } : {});
 run('voices', 'drone', [8, 60, 0.5, 0.2, 0.5, 0.5, 0.5, 0], [() => 0], [0, 1], { hz: C4 });
 for (let m = 0; m < 6; m++) run('resonator', `model ${m}`, [m, 60, 0.25, 0.5, 0.7, 0.3, 1, 0, 1, 1], [() => 0, hit], [0, 1], m === 2 ? { hz: C4 } : {});
 run('resonator', 'fed', [0, 60, 0.25, 0.5, 0.7, 0.3, 4, 1, 0, 0], [tone(130), () => 0], [0, 1]);
+// A long silence after a note must not cost more than the note did.
+function rest(name, label, set, inputs) {
+  const port = open(name), second = Math.round(RATE / port.block), costs = [];
+  port.set.set(set);
+  for (let s = 0; s < 8; s++) {
+    const started = performance.now();
+    for (let b = 0; b < second; b++) { inputs.forEach((f, n) => port.input(n).fill(f(s + b / second))); port.render(); }
+    costs.push((performance.now() - started) / 10);
+  }
+  const after = [...costs.slice(2)].sort((a, b) => a - b)[3], wrong = after > 8 ? 'SLOW AT REST' : '';
+  if (wrong) bad++;
+  console.log(`${wrong || 'ok'}  ${name} ${label}: ${costs[0].toFixed(2)}% at first, then ${after.toFixed(2)}%`);
+}
+for (let v = 0; v < 24; v++) rest('voices', `voice ${v} at rest`, [v, 60, 0.5, 0.5, 0.5, 0.5, 0.5, 1], [hit0]);
+for (let m = 0; m < 6; m++) rest('resonator', `model ${m} at rest`, [m, 60, 0.3, 0.5, 0.6, 0.3, 2, 0, 1, 1], [() => 0, hit0]);
+rest('struck', 'at rest', [60, 0, 0, 0.8, 0.5, 0.25, 0.5, 0.5, 0.3, 0.5, 0.5], [() => 0, hit0]);
+for (let m = 0; m < 4; m++) rest('grains', `mode ${m} at rest`, [m, 0.2, 0.5, 0, 0.75, 0.6, 0.6, 0.5, 0.2, 0.3, 0], [() => 0, () => 0, () => 0, () => 0]);
 run('struck', 'strike', [60, 0, 0, 0.8, 0.5, 0.2, 0.5, 0.5, 0.3, 0.5, 0.5], [() => 0, hit], [0, 1]);
 run('struck', 'bow', [60, 0.8, 0, 0, 0.5, 0.2, 0.5, 0.5, 0.3, 0.3, 0.5], [() => 0, gate([0.05], 2)], [0, 1], { hz: C4, from: 1 });
 run('struck', 'blow', [60, 0, 0.8, 0, 0.5, 0.2, 0.5, 0.5, 0.3, 0.3, 0.5], [() => 0, gate([0.05], 2)], [0, 1]);
 for (let m = 0; m < 4; m++) run('grains', `mode ${m}`, [m, 0.2, 0.5, 0, 0.7, 0.5, 1, 0.5, 0.2, 0.2, 0], [tone(220), tone(330), () => 0, gate([0.5])], [0, 1], { seconds: 3 });
 for (let w = 0; w < 7; w++) run('blender', `way ${w}`, [w < 6 ? w / 8 : 0.85, 0.5, 0, 60, 0.7, 0.7], [tone(220), tone(330)], [0, 1]);
 run('blender', 'own carrier', [0, 0, 2, 60, 0, 0], [() => 0, () => 0], [0, 1], { quiet: true });
-for (let m = 0; m < 3; m++) for (let o = 0; o < 4; o++) run('tidal', `mode ${m}, outputs ${o}`, [m, o, 0, 2 / RATE, 0.5, 0.5, 0.5, 0.75, 1], [gate([0.2, 1.2], 0.5)], [0, 1, 2, 3]);
+for (let m = 0; m < 3; m++) for (let o = 0; o < 4; o++) run('tidal', `mode ${m}, outputs ${o}`, [m, o, 0, 2 / RATE, 0.5, 0.5, 0.5, 0.75, 1], [gate([0.2, 1.2], 0.5)], [0, 1, 2, 3], { quiet: o === 1 });
 run('tidal', 'heard', [1, 1, 1, C4 / RATE, 0.5, 0.5, 0.5, 0.75, 0], [() => 0], [0, 1, 2, 3], { quiet: true });
 for (let m = 0; m < 6; m++) {
   const made = run('tunes', `way ${m}`, [m, 0.5, 0, 0, 8, 0.5, 0.5, 0.6, 1, 0], [t => (t * 8 % 1 < 0.5 ? 10 : 0)], [0, 1, 2, 3, 4, 5, 6], { seconds: 4, quiet: true });

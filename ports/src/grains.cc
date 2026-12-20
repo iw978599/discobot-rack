@@ -49,7 +49,9 @@ PORT_EXPORT(port_render) void port_render() {
   for (int i = 0; i < kInner; ++i) { in[i].l = ToShort(l[i]); in[i].r = ToShort(r[i]); }
   processor.Process(in, out, kInner);
   processor.Prepare();
-  for (int i = 0; i < kInner; ++i) { l[i] = out[i].l / 32768.0f; r[i] = out[i].r / 32768.0f; }
+  // The original lets the dry sound out at about a third of what it was. Here it comes out as it went in.
+  const float dry = 1.0f - p->dry_wet, gain = (1.0f + 1.86f * dry * dry) / 32768.0f;
+  for (int i = 0; i < kInner; ++i) { l[i] = out[i].l * gain; r[i] = out[i].r * gain; }
   up[0].Process(l, out_[0], kInner);
   up[1].Process(r, out_[1], kInner);
 }

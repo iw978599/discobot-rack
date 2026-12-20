@@ -52,4 +52,11 @@ PORT_EXPORT(port_render) void port_render() {
   }
   strummer.Process(sound, kFrames, &state);
   part.Process(state, patch, sound, out_[0], out_[1], kFrames);
+  // With several notes ringing, every other one comes out of the other side. Some of each is put in
+  // both, so that nothing is lost by using only one.
+  if (voices > 1) for (int i = 0; i < kFrames; ++i) {
+    const float a = out_[0][i], b = out_[1][i];
+    out_[0][i] = a * 0.8f + b * 0.5f;
+    out_[1][i] = b * 0.8f + a * 0.5f;
+  }
 }
