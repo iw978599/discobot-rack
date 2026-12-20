@@ -5,7 +5,7 @@ import { noteName } from '../modules/describe.ts';
 import { keyAt } from '../modules/keyboard.ts';
 import { setData } from '../patch/ops.ts';
 import type { PatchModule } from '../patch/types.ts';
-import { addScreen } from './drawLoop.ts';
+import { addScreen, wake } from './drawLoop.ts';
 import { Grid, MidiBox, NoteBox } from './overlays.tsx';
 import { lift, press, useHeldCount } from './playing.ts';
 import { store } from './store.ts';
@@ -14,6 +14,7 @@ export function Screen({ def, module }: { def: ModuleDef; module: PatchModule })
   const canvas = useRef<HTMLCanvasElement>(null), latest = useRef(module);
   latest.current = module;
   useEffect(() => (canvas.current ? addScreen(canvas.current, def, () => latest.current) : undefined), [def]);
+  useEffect(wake, [module]);
   const live = def.face?.live, glass = def.face?.window;
   if (live) return <canvas ref={canvas} className="face-live" aria-hidden="true" style={{ left: live.x, top: live.y, width: live.w, height: live.h }} />;
   return (

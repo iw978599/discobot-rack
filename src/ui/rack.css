@@ -59,7 +59,7 @@ button { cursor: pointer; background: none; border: 0; }
 .linked.on i { background: var(--on); box-shadow: 0 0 6px var(--on); }
 .space { flex: 1; }
 .load { width: 44px; height: 8px; padding: 1px; background: var(--surface-display); border: 1px solid var(--edge-deep); border-radius: var(--corner-panel); overflow: hidden; flex: none; }
-.load i { display: block; height: 100%; background: var(--value); transition: width 0.4s; }
+.load i { display: block; height: 100%; background: var(--value); transform-origin: left; }
 .load-high i { background: var(--danger); }
 
 /* What is said across the page. Anything longer than a label is in the plain face. */
@@ -141,7 +141,8 @@ button { cursor: pointer; background: none; border: 0; }
 .jack i { display: block; width: 30px; height: 30px; margin: 3px auto 0; border-radius: 50%; background: radial-gradient(circle closest-side, #050505 0 36%, var(--signal) 40% 60%, #101112 64% 68%, #b4b8bb 72%, #7e8285 86%, #3e4144 96%, transparent 100%); }
 .jack:hover i { filter: brightness(1.2); }
 .lamp { position: absolute; right: 4px; bottom: 6px; width: 6px; height: 6px; border-radius: 50%; background: var(--lamp-off); box-shadow: 0 0 0 1px var(--edge-deep); }
-.lamp::after { content: ''; position: absolute; inset: 0; border-radius: 50%; opacity: var(--lit, 0); background: var(--signal); box-shadow: 0 0 7px 1px var(--signal); }
+/* By its colour and not its opacity, which would have the browser sort out the page's layers again each time one goes on or off. */
+.lamp::after { content: ''; position: absolute; inset: 0; border-radius: 50%; --glow: color-mix(in srgb, var(--signal) calc(var(--lit, 0) * 100%), transparent); background: var(--glow); box-shadow: 0 0 7px 1px var(--glow); }
 .jack-fits i { box-shadow: 0 0 0 3px color-mix(in srgb, var(--signal) 55%, transparent), 0 0 10px var(--signal); }
 .jack-held i { box-shadow: 0 0 0 3px #fff; }
 .jack-other { opacity: 0.4; }
@@ -268,7 +269,7 @@ dialog li .kept { flex: 1; text-align: left; text-transform: none; font-size: va
 .add-item b { display: block; margin-bottom: 1px; font: 700 var(--type-large) / 1.2 var(--panel-font); letter-spacing: 0.06em; text-transform: uppercase; color: var(--text); }
 .add-none { padding: 16px; font: 400 var(--type-body) / 1.5 var(--sentence-font); letter-spacing: 0; text-transform: none; }
 
-@media (prefers-reduced-motion: reduce) { .cable, .load i { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .cable { transition: none; } }
 
 /* The same width as useNarrow.ts. */
 @media (max-width: 1239px) {

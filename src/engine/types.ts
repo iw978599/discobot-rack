@@ -27,6 +27,9 @@ export interface Processor {
   // Called for every sample. The arrays are in the definition's order, in volts and knob values;
   // `connected[i]` is 1 when input i has a cable. It must not allocate.
   process(inputs: Float64Array, outputs: Float64Array, knobs: Float64Array, connected: Uint8Array): void;
+  // Told when cables change: which inputs have one, and which outputs. What nothing is plugged into is
+  // only seen, as a lamp, and need not be worked out on every sample.
+  wired?(connected: Uint8Array, heard: Uint8Array): void;
   setData?(data: unknown): void;
   // Live events, such as keys.
   message?(message: unknown): void;

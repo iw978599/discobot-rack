@@ -1,10 +1,13 @@
 // npm run cost
 // What the sound costs, as a share of the time there is: the opening rack, one of every module cabled
-// together, and each module alone. The quickest of several runs, since anything else going on can only
+// together, the largest sample patch, and each module alone with nothing turning its knobs. The
+// quickest of several runs, since anything else going on can only
 // make one slower. It means little on a computer that is busy.
 import { RackEngine } from '../src/engine/RackEngine.ts';
 import { MODULES } from '../src/modules/index.ts';
 import { openingPatch } from '../src/patch/opening.ts';
+import { samplePatch } from '../src/patch/build.ts';
+import { SAMPLES } from '../src/patch/samples.ts';
 import { addModule, connect } from '../src/patch/ops.ts';
 import type { Patch } from '../src/patch/types.ts';
 import '../test/helpers.ts'; // gives the ported modules their code
@@ -34,16 +37,19 @@ function oneOfEach(): Patch {
   return all;
 }
 rack('The opening rack', openingPatch());
+rack('The little band', samplePatch(SAMPLES.find(sample => sample.id === 'little-band')!));
 rack('One of every module', oneOfEach());
+const WAVE = Float64Array.from({ length: 4096 }, (_, n) => 4 * Math.sin(n / 4096 * 2 * Math.PI * 22));
 
 const alone = Object.values(MODULES).map((def): [string, number] => {
   const processor = def.create({ sampleRate: 48000, seed: 1, transport: { playing: true, bpm: 120, beat: 0 } });
-  const inputs = new Float64Array(def.inputs.length), outputs = new Float64Array(def.outputs.length), connected = new Uint8Array(inputs.length).fill(1);
+  const inputs = new Float64Array(def.inputs.length), outputs = new Float64Array(def.outputs.length), connected = Uint8Array.from(def.inputs, jack => Number(!jack.id.startsWith('turn-')));
+  processor.wired?.(connected, new Uint8Array(outputs.length));
   const knobs = Float64Array.from(def.knobs, knob => knob.default);
   let best = Infinity, n = 0;
   for (let run = 0; run < 12; run++) {
     const start = performance.now();
-    for (let s = 0; s < 12000; s++, n++) { for (let j = 0; j < inputs.length; j++) inputs[j] = 4 * Math.sin(n * 0.034 + j); processor.process(inputs, outputs, knobs, connected); }
+    for (let s = 0; s < 12000; s++, n++) { for (let j = 0; j < inputs.length; j++) inputs[j] = connected[j] ? WAVE[(n + j * 650) & 4095] : 0; processor.process(inputs, outputs, knobs, connected); }
     best = Math.min(best, performance.now() - start);
   }
   return [def.name, best / 2.5];
