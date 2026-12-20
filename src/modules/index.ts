@@ -29,16 +29,44 @@ import { sequencer } from './sequencer.ts';
 import { snare } from './snare.ts';
 import { translator } from './translator.ts';
 import { wavefolder } from './wavefolder.ts';
+import { orbit } from './orbit.ts';
+import { coral } from './coral.ts';
+import { parrot } from './parrot.ts';
+import { wavetable } from './wavetable.ts';
+import { fmPair } from './fm-pair.ts';
+import { superSaw } from './super-saw.ts';
+import { clap } from './clap.ts';
+import { ladder } from './ladder.ts';
+import { vowel } from './vowel.ts';
+import { crusher } from './crusher.ts';
+import { ringMod } from './ring-mod.ts';
+import { compressor } from './compressor.ts';
+import { tapeEcho } from './tape-echo.ts';
+import { phaser } from './phaser.ts';
+import { flanger } from './flanger.ts';
+import { quickEnvelope } from './quick-envelope.ts';
+import { random } from './random.ts';
+import { slew } from './slew.ts';
+import { triggerGrid } from './trigger-grid.ts';
+import { chance } from './chance.ts';
+import { logic } from './logic.ts';
+import { transpose } from './transpose.ts';
+import { arpeggiator } from './arpeggiator.ts';
+import { midiIn } from './midi-in.ts';
+import { switcher } from './switch.ts';
+import { crossfader } from './crossfader.ts';
+import { tuner } from './tuner.ts';
+import { note } from './note.ts';
 
 const LIST: ModuleDef[] = [
-  oscillator, noise, kick, snare, hat,
-  filter, amplifier, wavefolder, drive, mixer, panner,
-  delay, reverb, chorus,
-  envelope, lfo, sampleHold, attenuator,
-  clock, sequencer, euclid, divider,
-  keyboard, quantizer,
-  output, scope, discobotLane, discobotDrums,
-  flock, translator,
+  oscillator, wavetable, fmPair, superSaw, noise, kick, snare, hat, clap,
+  filter, ladder, vowel, amplifier, wavefolder, drive, crusher, ringMod, mixer, panner, compressor,
+  delay, tapeEcho, reverb, chorus, phaser, flanger,
+  envelope, quickEnvelope, lfo, random, sampleHold, slew, attenuator,
+  clock, sequencer, triggerGrid, euclid, divider, chance, logic,
+  keyboard, midiIn, quantizer, transpose, arpeggiator,
+  output, scope, tuner, crossfader, switcher, note, discobotLane, discobotDrums,
+  flock, orbit, coral, parrot, translator,
 ];
 
 // Every module there is, by its type. The order is the order they are offered in.

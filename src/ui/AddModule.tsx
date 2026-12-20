@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { ModuleDef } from '../engine/types.ts';
 import { MODULES } from '../modules/index.ts';
-import { addModule } from '../patch/ops.ts';
+import { addModule, defOf } from '../patch/ops.ts';
 import { JOBS, findModules } from './findModules.ts';
 import { store } from './store.ts';
 
@@ -39,9 +39,10 @@ function Picture({ def }: { def: ModuleDef }) {
 
 // At the end of the last row, or on a new one if that would put it out of sight.
 function add(type: string) {
-  const rows = [...document.querySelectorAll<HTMLElement>('.row')], last = rows.at(-1), room = (document.querySelector('.rack-scroll')?.clientWidth ?? 0) - 80;
-  const wide = last ? [...last.children].reduce((sum, child) => sum + (child as HTMLElement).offsetWidth + 3, 0) : 0;
-  const row = last && wide + MODULES[type].width > Math.max(room, 1255) ? rows.length : undefined;
+  // Worked out from the patch, since the page may not have drawn the last one yet.
+  const room = (document.querySelector('.rack-scroll')?.clientWidth ?? 0) - 80, { modules } = store.patch, last = modules.reduce((most, module) => Math.max(most, module.row), 0);
+  const wide = modules.filter(module => module.row === last).reduce((sum, module) => sum + (defOf(module.type)?.width ?? 200) + 3, 0);
+  const row = wide > 0 && wide + MODULES[type].width > Math.max(room, 1255) ? last + 1 : undefined;
   let id = '';
   store.edit(patch => { const added = addModule(patch, type, row); id = added.id; return added.patch; });
   showModule(id);

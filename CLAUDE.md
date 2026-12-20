@@ -5,6 +5,8 @@
   `src/engine`, `src/modules` or `src/patch` may need a browser, and `process` must not allocate.
 - Pitch is 1 V per octave with 0 V at C4. Gates are 0 or 10 V, high above 1 V. Sound is about ±5 V.
   Envelopes give 0 to 10 V, LFOs ±5 V.
+- To make or change a module, use the `new-module` skill, or give the job to the `module-maker` agent. A module is one file,
+  one line in `src/modules/index.ts` and one test.
 - Every module, knob and jack has help in plain words. A test fails if any is missing.
 - Discobot shares this site's address. `localStorage` keys start `discobot-rack:`. Cache names start
   `rack-app-` and never `discobot-`, because Discobot deletes caches with that prefix.
