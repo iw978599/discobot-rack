@@ -57,14 +57,21 @@ import { switcher } from './switch.ts';
 import { crossfader } from './crossfader.ts';
 import { tuner } from './tuner.ts';
 import { note } from './note.ts';
+import { manyVoices } from './many-voices.ts';
+import { resonator } from './resonator.ts';
+import { struckObjects } from './struck-objects.ts';
+import { grainCloud } from './grain-cloud.ts';
+import { blender } from './blender.ts';
+import { tidalShapes } from './tidal-shapes.ts';
+import { randomTunes } from './random-tunes.ts';
 
 const LIST: ModuleDef[] = [
-  oscillator, wavetable, fmPair, superSaw, noise, kick, snare, hat, clap,
-  filter, ladder, vowel, amplifier, wavefolder, drive, crusher, ringMod, mixer, panner, compressor,
-  delay, tapeEcho, reverb, chorus, phaser, flanger,
-  envelope, quickEnvelope, lfo, random, sampleHold, slew, attenuator,
+  oscillator, manyVoices, wavetable, fmPair, superSaw, resonator, struckObjects, noise, kick, snare, hat, clap,
+  filter, ladder, vowel, amplifier, wavefolder, drive, crusher, ringMod, blender, mixer, panner, compressor,
+  delay, tapeEcho, reverb, grainCloud, chorus, phaser, flanger,
+  envelope, quickEnvelope, lfo, tidalShapes, random, sampleHold, slew, attenuator,
   clock, sequencer, triggerGrid, euclid, divider, chance, logic,
-  keyboard, midiIn, quantizer, transpose, arpeggiator,
+  keyboard, midiIn, quantizer, transpose, arpeggiator, randomTunes,
   output, scope, tuner, crossfader, switcher, note, discobotLane, discobotDrums,
   flock, orbit, coral, parrot, translator,
 ];

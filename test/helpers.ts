@@ -1,4 +1,11 @@
+import { readFileSync, readdirSync } from 'node:fs';
 import { MODULES } from '../src/modules/index.ts';
+import { givePort } from '../src/modules/port.ts';
+
+// The page fetches these.
+const PORTS = new URL('../src/ports/', import.meta.url);
+export const portCode = (name: string) => new WebAssembly.Module(readFileSync(new URL(`${name}.wasm`, PORTS)));
+for (const file of readdirSync(PORTS)) if (file.endsWith('.wasm')) givePort(file.slice(0, -5), portCode(file.slice(0, -5)));
 
 export const RATE = 48000;
 

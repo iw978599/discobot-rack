@@ -5,7 +5,7 @@ learning how modular synthesis works, and a companion to
 [Discobot](https://github.com/iw978599/discobot), though it needs nothing but itself.
 
 It opens with six modules already cabled, so Play makes sound at once. Point at anything to
-see what it does. Add module has the rest, more than fifty in all, found by name or by what they do.
+see what it does. Add module has the rest, more than sixty in all, found by name or by what they do.
 
 - **Cables:** drag from jack to jack, or click one and then the other. Point at a cable to see
   and read what is going through it, and double-click it to unplug it.
@@ -18,6 +18,8 @@ see what it does. Add module has the rest, more than fifty in all, found by name
   takes back only your own (`src/live`).
 - **Accounts:** sign in with a Discobot Studio account to keep racks in it, open them anywhere and share them.
   The server is Discobot's, by its `docs/RACK_API.md`; a build is given its address in `VITE_API_URL`, and has no accounts without one.
+- **Ported:** Many Voices, Resonator, Struck Objects, Grain Cloud, Blender, Tidal Shapes and Random Tunes run Emilie
+  Gillet's open source code, compiled for the browser (`ports/`). Each is fetched the first time it is used.
 - **Our own:** **Flock**, a swarm of oscillators that gathers onto your note. **Orbit**, a sequencer of
   planets that tug on each other. **Coral**, which grows its own waveform. **Parrot**, which learns a tune
   and plays its own version. **Translator**, which says in words what any cable carries.

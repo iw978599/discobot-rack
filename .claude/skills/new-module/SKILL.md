@@ -40,6 +40,8 @@ whether the rack is missing something that every module could use; if it is, add
   which `checkData` makes safe whatever it is given.
 - **Other people's code:** check the licence of each file (GPL-3.0 must be able to take it in), credit it in `CREDITS.md`
   and in the module's `credit`, and never take panel art or a brand's name.
+- **Porting C++:** follow `ports/README.md`. A wrapper in `ports/src` gives the code a plain shape, GitHub compiles it, and
+  the module uses `runPort` (`src/modules/port.ts`). There is no compiler on the owner's machine, and none is to be put there.
 
 ## Mistakes that were made here, so as not to make them again
 
@@ -49,4 +51,6 @@ whether the rack is missing something that every module could use; if it is, add
 - **Unplugging is a jump.** If "nothing plugged in" means something, as it does for the Amplifier's Move, slide to it.
 - **Forces that balance** do nothing: three equal planets never moved the middle one.
 - **A test of speed** must take the quickest of several runs. Once is noise.
+- **Sounds that die away** can cost fifty times more at rest, as numbers too small to be worked out quickly. Measure a
+  module for some seconds after its last note, and not only while it plays.
 - **High notes fold back as noise** unless the wave is band-limited.

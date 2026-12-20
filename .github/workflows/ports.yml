@@ -44,3 +44,7 @@ jobs:
           if ls src/ports/*.wasm > /dev/null 2>&1; then
             for file in built/*.wasm; do cmp "$file" "src/ports/$(basename "$file")"; done
           else echo "Nothing is committed in src/ports yet."; fi
+      - name: What every module costs
+        run: |
+          npm ci --no-audit --no-fund > /dev/null
+          npm run -s cost | tee -a "$GITHUB_STEP_SUMMARY"

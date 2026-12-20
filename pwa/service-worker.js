@@ -21,11 +21,18 @@ self.addEventListener('activate', (event) => {
 // Hosts add headers that would make a request miss the copy kept at install.
 const kept = async (what) => (await caches.open(CACHE)).match(what, { ignoreSearch: true, ignoreVary: true });
 
+// The code of the larger modules is only fetched when one is first used, and is kept from then on.
+const fetched = async (request) => {
+  const response = await fetch(request);
+  if (response.ok && request.url.endsWith('.wasm')) await (await caches.open(CACHE)).put(request.url, response.clone());
+  return response;
+};
+
 self.addEventListener('fetch', (event) => {
   const { request } = event;
   if (request.method !== 'GET' || !request.url.startsWith(HOME)) return;
   // Files under assets/ are named after what is in them, so a kept one is never old.
-  if (request.url.startsWith(`${HOME}assets/`)) { event.respondWith(kept(request).then(found => found || fetch(request))); return; }
+  if (request.url.startsWith(`${HOME}assets/`)) { event.respondWith(kept(request).then(found => found || fetched(request))); return; }
   // The rest is the newest there is, or what was kept when there is no network.
   event.respondWith(fetch(request).catch(async (error) => {
     const found = await kept(request.mode === 'navigate' ? './' : request);

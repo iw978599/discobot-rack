@@ -2,6 +2,7 @@ import { laneId } from '../patch/lanes.ts';
 import { LISTENED, NO_LINK, PLAYED, REFUSED } from '../modules/discobot-lane.ts';
 import type { Patch } from '../patch/types.ts';
 import { Listener, type Facts } from '../modules/describe.ts';
+import { hasPort } from '../modules/port.ts';
 import type { ModuleDef, Processor, Transport } from './types.ts';
 
 // Runs a whole patch, one sample at a time. On each sample every input is read from what its source
@@ -42,6 +43,8 @@ interface Slot {
   peaks: Float64Array;
   data: string;
   removed: boolean;
+  // Made before its code had come, and to be made again when it has.
+  waiting: boolean;
   // For an output module: how far Right has taken over from the copy of Left.
   right: number;
 }
@@ -108,10 +111,10 @@ export class RackEngine {
       const def = Object.hasOwn(this.defs, module.type) ? this.defs[module.type] : undefined;
       if (!def) continue;
       let slot = before.get(module.id);
-      const fresh = !slot || slot.def !== def;
+      const fresh = !slot || slot.def !== def || (slot.waiting && hasPort(def.port!));
       if (!slot || fresh) {
         slot = {
-          id: module.id, def, data: '', removed: false, gliding: false, right: -1,
+          id: module.id, def, data: '', removed: false, waiting: def.port !== undefined && !hasPort(def.port), gliding: false, right: -1,
           processor: def.create({ sampleRate: this.sampleRate, seed: seedFor(patch.seed, module.id), transport: this.transport }),
           inputs: new Float64Array(def.inputs.length), outputs: new Float64Array(def.outputs.length),
           knobs: new Float64Array(def.knobs.length), targets: new Float64Array(def.knobs.length),
