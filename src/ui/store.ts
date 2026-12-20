@@ -16,6 +16,8 @@ class RackStore {
   private unsaved: ReturnType<typeof setTimeout> | undefined;
   readonly host: AudioHost;
   readonly homes = new Homes();
+  // In Discobot the rack is kept with its project, and nothing is kept here.
+  guest = false;
 
   constructor(patch: Patch, host: AudioHost) {
     this.host = host;
@@ -30,6 +32,7 @@ class RackStore {
   private keep = () => {
     clearTimeout(this.unsaved);
     this.unsaved = undefined;
+    if (this.guest) return;
     const kept = library.saveCurrent(this.patch);
     if (kept !== this.keeping) { this.keeping = kept; this.tell(); }
   };
@@ -59,6 +62,9 @@ class RackStore {
     this.homes.follow(before, this.patch);
     this.changed(before);
   };
+  becomeGuest = () => { this.guest = true; clearTimeout(this.unsaved); this.unsaved = undefined; };
+  // The rack as Discobot has it for a scene. It is not an edit: Undo stays within a scene.
+  load = (patch: Patch) => { const before = this.patch; this.history = new History(patch); this.changed(before); };
   // Another rack in place of this one, from the kept patch `home` if it came from one.
   replace = (patch: Patch, home: string | null = null) => { this.homes.set(patch, home); this.edit(() => patch); };
   undo = () => { const before = this.patch; this.history.undo(); this.changed(before); };
@@ -71,4 +77,4 @@ export const host = new AudioHost();
 export const store = new RackStore(opening(), host);
 export const usePatchStore = () => useSyncExternalStore(store.subscribe, store.snapshot);
 export const useSound = () => { useSyncExternalStore(host.subscribe, host.snapshot); return host; };
-export const playOrStop = () => { if (host.run === 'playing') host.stop(); else void host.start('playing'); };
+export const playOrStop = () => { if (store.guest) return; if (host.run === 'playing') host.stop(); else void host.start('playing'); };

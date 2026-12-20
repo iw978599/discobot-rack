@@ -2,6 +2,7 @@ import { useRef, useState } from 'react';
 import type { KnobDef } from '../engine/types.ts';
 import { TEMPO_MAX, TEMPO_MIN, clearCables, setTempo, setVolume } from '../patch/ops.ts';
 import { showGuide } from './guide.ts';
+import { useLink } from '../guest/start.ts';
 import { Knob } from './Knob.tsx';
 import { LoadMeter } from './LoadMeter.tsx';
 import { MenuItem } from './Menu.tsx';
@@ -45,7 +46,7 @@ function Tempo({ value }: { value: number }) {
 }
 
 export function TopBar({ adding, onAdd }: { adding: boolean; onAdd: () => void }) {
-  const { patch, canUndo, canRedo } = usePatchStore(), { run } = useSound(), playing = run === 'playing', narrow = useNarrow();
+  const { patch, canUndo, canRedo } = usePatchStore(), { run } = useSound(), playing = run === 'playing', narrow = useNarrow(), link = useLink();
   // Notes played by hand sound without Play, and must be able to be stopped.
   const stops = playing || (narrow && run === 'live');
   const clear = () => store.edit(clearCables), noCables = patch.cables.length === 0;
@@ -53,8 +54,10 @@ export function TopBar({ adding, onAdd }: { adding: boolean; onAdd: () => void }
   return (
     <header className="top">
       <div className="brand"><h1>Discobot Rack</h1><span className="name">{patch.name}</span></div>
-      <Tempo value={patch.tempo} />
-      <button type="button" className={`play main${stops ? ' stops' : ''}${playing ? ' playing' : ''}`} onClick={() => { if (stops) host.stop(); else playOrStop(); }}><svg className="icon" viewBox="0 0 10 10" aria-hidden="true"><path d={stops ? 'M1 1h8v8H1z' : 'M1 0l9 5-9 5z'} /></svg>{stops ? 'Stop' : 'Play'}</button>
+      {link.linked ? (
+        <div className="tempo" title="Discobot sets the tempo"><output aria-label="Tempo">{Math.round(link.bpm * 10) / 10}</output><span>BPM</span></div>
+      ) : <Tempo value={patch.tempo} />}
+      {link.linked ? <span className={`linked${link.playing ? ' on' : ''}`}><i />With Discobot</span> : <button type="button" className={`play main${stops ? ' stops' : ''}${playing ? ' playing' : ''}`} onClick={() => { if (stops) host.stop(); else playOrStop(); }}><svg className="icon" viewBox="0 0 10 10" aria-hidden="true"><path d={stops ? 'M1 1h8v8H1z' : 'M1 0l9 5-9 5z'} /></svg>{stops ? 'Stop' : 'Play'}</button>}
       {run === 'live' && !narrow && <button type="button" onClick={() => host.stop()}>Stop</button>}
       <button type="button" className="add-button" aria-expanded={adding} onClick={onAdd}>Add module</button>
       <span className="space" />

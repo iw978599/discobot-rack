@@ -1,3 +1,5 @@
+import { laneId } from '../patch/lanes.ts';
+import { LISTENED, NO_LINK, PLAYED, REFUSED } from '../modules/discobot-lane.ts';
 import type { Patch } from '../patch/types.ts';
 import { Listener, type Facts } from '../modules/describe.ts';
 import type { ModuleDef, Processor, Transport } from './types.ts';
@@ -10,6 +12,20 @@ import type { ModuleDef, Processor, Transport } from './types.ts';
 // so patching while it plays does not click.
 
 export type Run = 'stopped' | 'live' | 'playing';
+
+// Another's transport to follow: beat `beat` falls on sample `frame`, and beats go on from it at `bpm`.
+export interface Sync { bpm: number; frame: number; beat: number }
+// A note or a hit of Discobot's, to be played on a sample. `source` is the lane's name there.
+export type TimedEvent =
+  | { kind: 'on'; source: string; frame: number; id: number; volts: number; velocity: number }
+  | { kind: 'off'; source: string; frame: number; id: number }
+  | { kind: 'drum'; source: string; frame: number; id: number; drum: string; velocity: number }
+  | { kind: 'stop'; source: string | null; frame: number };
+// The sound for a lane that the rack plays.
+export interface LaneReturn { source: string; left: Float32Array; right: Float32Array; limiter: number; l: number; r: number }
+// Stops and endings come before beginnings, and the notes of a chord from the lowest up.
+const eventOrder = (a: TimedEvent, b: TimedEvent) => a.frame - b.frame || Number(a.kind === 'on') - Number(b.kind === 'on') || (a.kind === 'on' && b.kind === 'on' ? a.volts - b.volts : 0);
+const MAX_EVENTS = 4000;
 
 const MAX_VOLTS = 12;
 const SPEAKER_VOLTS = 5;
@@ -47,6 +63,18 @@ export class RackEngine {
   private outs: Slot[] = [];
   // Where each output module keeps its Volume knob, or -1.
   private outVolumes: number[] = [];
+  // Where each of those goes: a lane's return, or null for the speakers.
+  private outLanes: Array<LaneReturn | null> = [];
+  // The sample the next one to be made is, on the clock events and syncs are given in.
+  frame = 0;
+  // The lanes the rack plays, filled by `process`.
+  returns: LaneReturn[] = [];
+  private held: Record<string, 'play' | 'listen'> = {};
+  private refused: string[] = [];
+  private events: TimedEvent[] = [];
+  private sync: Sync | null = null;
+  private nextSync: Sync | null = null;
+  private started = false;
   private transport: Transport = { playing: false, bpm: 120, beat: 0 };
   private run: Run = 'stopped';
   private level = 0;
@@ -72,7 +100,7 @@ export class RackEngine {
   }
 
   setPatch(patch: Patch): void {
-    this.transport.bpm = patch.tempo;
+    if (!this.sync) this.transport.bpm = patch.tempo;
     this.volumeTarget = patch.volume;
     const before = new Map(this.slots.filter(slot => !slot.removed).map(slot => [slot.id, slot]));
     const slots: Slot[] = [];
@@ -144,15 +172,88 @@ export class RackEngine {
   private rewire(): void {
     for (const slot of this.slots) slot.connected.fill(0);
     for (const wire of this.wires) if (wire.target > 0) wire.to.connected[wire.input] = 1;
-    this.outs = this.slots.filter(slot => slot.def.type === 'output');
+    const isLane = (slot: Slot) => slot.def.type === 'discobot-lane';
+    this.outs = this.slots.filter(slot => slot.def.type === 'output' || isLane(slot));
+    // A lane given to the rack to play has its sound sent back to it. Any other's is heard with the rest.
+    const before = this.returns;
+    this.returns = [];
+    this.outLanes = this.outs.map(slot => {
+      const source = isLane(slot) ? laneId(slot.targets[0]) : '';
+      if (this.held[source] !== 'play' || Math.round(slot.targets[1]) !== 0) return null;
+      let lane = this.returns.find(entry => entry.source === source);
+      if (!lane) this.returns.push(lane = before.find(entry => entry.source === source) ?? { source, left: new Float32Array(128), right: new Float32Array(128), limiter: 1, l: 0, r: 0 });
+      return lane;
+    });
+    for (const slot of this.slots) {
+      const source = this.sourceOf(slot);
+      if (source) slot.processor.message?.({ type: 'link', link: this.refused.includes(source) ? REFUSED : this.held[source] === 'play' ? PLAYED : this.held[source] === 'listen' ? LISTENED : NO_LINK });
+    }
     this.outVolumes = this.outs.map(slot => slot.def.knobs.findIndex(knob => knob.id === 'volume'));
     this.watchWire = this.wires.find(wire => wire.id === this.watching && wire.target > 0) ?? null;
   }
 
+  // Which of Discobot's lanes or drums a module stands for.
+  private sourceOf(slot: Slot): string | null {
+    return slot.def.type === 'discobot-lane' ? laneId(slot.targets[0]) : slot.def.type === 'discobot-drums' ? 'drums' : null;
+  }
+
   setRun(run: Run): void {
-    if (run === 'playing' && this.run !== 'playing') this.transport.beat = 0;
+    if (run === 'playing' && this.run !== 'playing') { this.transport.beat = 0; this.started = false; }
     this.run = run;
-    this.transport.playing = run === 'playing';
+    // With another's transport to follow, its first beat is waited for.
+    this.transport.playing = run === 'playing' && (!this.sync || this.started);
+  }
+
+  // A change of tempo while it plays takes effect on the beat it is given for.
+  setSync(sync: Sync | null): void {
+    if (sync && this.sync && this.started && sync.bpm !== this.sync.bpm && sync.frame > this.frame) { this.nextSync = sync; return; }
+    this.nextSync = null;
+    this.sync = sync;
+    if (sync) this.transport.bpm = sync.bpm;
+    if (!this.started) this.transport.playing = this.run === 'playing' && !sync;
+  }
+
+  setHeld(held: Record<string, 'play' | 'listen'>, refused: string[] = []): void { this.held = held; this.refused = refused; this.rewire(); }
+
+  event(event: TimedEvent): void {
+    if (this.events.length >= MAX_EVENTS) return;
+    let at = this.events.length;
+    while (at > 0 && eventOrder(this.events[at - 1], event) > 0) at--;
+    this.events.splice(at, 0, event);
+  }
+  stopNotes(source: string | null, frame: number): void {
+    this.events = this.events.filter(event => event.frame < frame || (source !== null && event.source !== source) || event.kind === 'off' || event.kind === 'stop');
+    this.event({ kind: 'stop', source, frame });
+  }
+  private playEvents(until: number): void {
+    let count = 0;
+    while (count < this.events.length && this.events[count].frame <= until) {
+      const event = this.events[count++];
+      for (const slot of this.slots) {
+        const source = slot.removed ? null : this.sourceOf(slot);
+        if (source === null || (event.source !== null && event.source !== source)) continue;
+        if (event.kind === 'on') slot.processor.message?.({ type: 'on', id: event.id, volts: event.volts, velocity: event.velocity });
+        else if (event.kind === 'off') slot.processor.message?.({ type: 'off', id: event.id });
+        else if (event.kind === 'drum') slot.processor.message?.({ type: 'hit', drum: event.drum, velocity: event.velocity });
+        else slot.processor.message?.({ type: 'allOff' });
+      }
+    }
+    if (count) this.events.splice(0, count);
+  }
+  // Moves the beat to where the one being followed has it at this sample.
+  private followBeat(frame: number): void {
+    if (this.nextSync && frame >= this.nextSync.frame) { this.sync = this.nextSync; this.nextSync = null; this.transport.bpm = this.sync.bpm; }
+    const sync = this.sync!, step = sync.bpm / 60 / this.sampleRate, target = sync.beat + (frame - sync.frame) * step;
+    if (!this.started) {
+      if (target < 0 || frame < sync.frame && sync.beat === 0) return;
+      this.started = this.transport.playing = true;
+      this.transport.beat = target;
+      return;
+    }
+    // The two clocks are never quite the same. The beat is drawn to its place gently, and never goes
+    // back, so that no step is played twice; only a real jump is jumped to.
+    const out = target - this.transport.beat - step;
+    this.transport.beat = Math.abs(out) > 0.05 ? target : this.transport.beat + step * (1 + Math.max(-0.02, Math.min(0.02, out * 50)));
   }
 
   message(moduleId: string, message: unknown): void {
@@ -192,12 +293,23 @@ export class RackEngine {
   watchedFacts(): Facts { return this.watchWire && this.watchListener ? this.watchListener.facts() : [0, 0, 0]; }
 
   process(left: Float32Array, right: Float32Array): void {
-    if (this.run === 'stopped' && this.level === 0) { left.fill(0); right.fill(0); return; }
+    const start = this.frame, returns = this.returns;
+    this.frame += left.length;
+    for (const lane of returns) if (lane.left.length < left.length) { lane.left = new Float32Array(left.length); lane.right = new Float32Array(left.length); }
+    if (this.run === 'stopped' && this.level === 0) {
+      this.playEvents(this.frame - 1);
+      left.fill(0); right.fill(0);
+      for (const lane of returns) { lane.left.fill(0); lane.right.fill(0); }
+      return;
+    }
+    const following = this.sync !== null && this.run === 'playing';
     const beatStep = this.transport.bpm / 60 / this.sampleRate;
     const levelStep = this.run === 'stopped' ? -1 / (0.02 * this.sampleRate) : this.fadeStep;
     const slots = this.slots;
     let faded = false;
     for (let frame = 0; frame < left.length; frame++) {
+      if (this.events.length && this.events[0].frame <= start + frame) this.playEvents(start + frame);
+      if (following) this.followBeat(start + frame);
       for (let s = 0; s < slots.length; s++) slots[s].inputs.fill(0);
       const wires = this.wires;
       for (let w = 0; w < wires.length; w++) {
@@ -212,10 +324,11 @@ export class RackEngine {
       for (let o = 0; o < this.outs.length; o++) {
         const slot = this.outs[o];
         const at = this.outVolumes[o] < 0 ? 1 : slot.knobs[this.outVolumes[o]];
-        l += slot.inputs[0] * at;
+        const lane = this.outLanes[o], a = slot.inputs[0] * at;
         const own = slot.connected[1];
         slot.right = slot.right < 0 ? own : own ? Math.min(1, slot.right + this.fadeStep) : Math.max(0, slot.right - this.fadeStep);
-        r += (slot.inputs[1] + slot.inputs[0] * (1 - slot.right)) * at;
+        const b = (slot.inputs[1] + slot.inputs[0] * (1 - slot.right)) * at;
+        if (lane) { lane.l += a; lane.r += b; } else { l += a; r += b; }
       }
       for (let s = 0; s < slots.length; s++) {
         const slot = slots[s];
@@ -238,7 +351,7 @@ export class RackEngine {
           this.watchCount = (this.watchCount + 1) % WATCHED;
         }
       }
-      if (this.transport.playing) this.transport.beat += beatStep;
+      if (this.transport.playing && !following) this.transport.beat += beatStep;
 
       this.level = Math.max(0, Math.min(1, this.level + levelStep));
       this.volume += (this.volumeTarget - this.volume) * this.glide;
@@ -250,6 +363,12 @@ export class RackEngine {
       else this.limiter += (1 - this.limiter) * 0.0002;
       left[frame] = l * this.limiter;
       right[frame] = r * this.limiter;
+      for (let n = 0; n < returns.length; n++) {
+        const lane = returns[n], a = lane.l * gain, b = lane.r * gain, most = Math.max(Math.abs(a), Math.abs(b)) * lane.limiter;
+        if (most > LIMIT) lane.limiter *= LIMIT / most; else lane.limiter += (1 - lane.limiter) * 0.0002;
+        lane.left[frame] = a * lane.limiter; lane.right[frame] = b * lane.limiter;
+        lane.l = lane.r = 0;
+      }
     }
     if (faded) this.clearFaded();
   }

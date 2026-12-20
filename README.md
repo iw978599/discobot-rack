@@ -5,7 +5,7 @@ learning how modular synthesis works, and a companion to
 [Discobot](https://github.com/iw978599/discobot), though it needs nothing but itself.
 
 It opens with six modules already cabled, so Play makes sound at once. Point at anything to
-see what it does. Add module has the rest, 28 in all, found by name or by what they do.
+see what it does. Add module has the rest, 30 in all, found by name or by what they do.
 
 - **Cables:** drag from jack to jack, or click one and then the other. Point at a cable to see
   and read what is going through it, and double-click it to unplug it.
@@ -15,7 +15,14 @@ see what it does. Add module has the rest, 28 in all, found by name or by what t
 - **Flock** (a swarm of oscillators that gathers onto your note) and **Translator** (says in words
   what any cable carries) are our own.
 
-Nothing is sent anywhere, and once opened it works offline.
+## With Discobot Studio
+
+In Discobot, choose Project, Add Guest Instrument, and give `https://iw978599.github.io/discobot-rack/`.
+The rack then follows Discobot's tempo and transport, is heard in its mixer, and is kept with each
+scene. Play With, on a synth lane, has the rack play that lane's notes: a Discobot Lane module is
+added and cabled in, and the sound goes back to the lane. Discobot Drums gives a pulse for each drum.
+
+Nothing is sent anywhere else, and once opened it works offline.
 
 ## Running it
 

@@ -1,5 +1,7 @@
 import { Strain } from '../engine/measure.ts';
-import type { Run } from '../engine/RackEngine.ts';
+import type { Run, TimedEvent } from '../engine/RackEngine.ts';
+import type { LinkSound, NoteEvent, Transport } from '../guest/GuestLink.ts';
+import { ctxAtWall, wallAtCtx } from '../guest/clock.ts';
 import type { Patch } from '../patch/types.ts';
 import workletUrl from 'virtual:audio-worklet';
 import { staleViews, type CableView, type FromWorklet, type ToWorklet } from './messages.ts';
@@ -7,11 +9,15 @@ import { staleViews, type CableView, type FromWorklet, type ToWorklet } from './
 const NOTHING = new Float32Array(0);
 // How long a browser is given to start its sound before the page says that it has not.
 const START_WAIT_MS = 400;
+// How often the beat is checked against Discobot's, since two clocks are never quite the same.
+const SYNC_MS = 1000;
+// A lane's keys can be played while Discobot is stopped. The rack rests again this long after the last.
+const REST_AFTER_KEYS_MS = 4000;
 
 export type SoundState = 'off' | 'blocked' | 'running' | 'failed';
 
 // The page's side of the sound: one audio context with the rack in it, made on the first Play.
-export class AudioHost {
+export class AudioHost implements LinkSound {
   state: SoundState = 'off';
   run: Run = 'stopped';
   load = 0;
@@ -31,6 +37,18 @@ export class AudioHost {
   // Notes played before the sound is ready, kept for when it is.
   private early: ToWorklet[] = [];
   private resting: ReturnType<typeof setTimeout> | undefined;
+  // As Discobot's guest: its transport, how early it wants everything, and what it has given the rack.
+  private transport: Transport | null = null;
+  private syncing: ReturnType<typeof setInterval> | undefined;
+  private latencyMs = 0;
+  private streaming = false;
+  private held: { held: Record<string, 'play' | 'listen'>; refused: string[] } = { held: {}, refused: [] };
+  private lateRun = 0;
+  private lateMs = 0;
+  private keys = new Set<number>();
+  private keysRest: ReturnType<typeof setTimeout> | undefined;
+  onBlock: (source: string | null, wall: number, sampleRate: number, left: Float32Array, right: Float32Array) => void = () => {};
+  onNotesLate: (ms: number) => void = () => {};
 
   subscribe = (listener: () => void) => { this.listeners.add(listener); return () => { this.listeners.delete(listener); }; };
   // Changes whenever state, run or load does, for useSyncExternalStore.
@@ -48,6 +66,11 @@ export class AudioHost {
       const node = new AudioWorkletNode(context, 'rack', { numberOfInputs: 0, numberOfOutputs: 1, outputChannelCount: [2] });
       node.port.onmessage = ({ data }: MessageEvent<FromWorklet>) => {
         if (data.type === 'load') { this.load = data.load; this.strained = this.strain.push(data.load); this.changed(); return; }
+        if (data.type === 'block') {
+          const wall = wallAtCtx(context, data.block.frame / context.sampleRate);
+          for (const sound of data.block.sounds) this.onBlock(sound.source, wall, context.sampleRate, sound.left, sound.right);
+          return;
+        }
         for (const [id, view] of Object.entries(data.views)) this.views.set(id, view);
         this.levels = data.levels;
         this.cable = data.cable;
@@ -60,6 +83,8 @@ export class AudioHost {
       if (this.patch) this.send({ type: 'patch', patch: this.patch });
       this.send({ type: 'visible', modules: this.visible });
       this.send({ type: 'watch', cable: this.watching });
+      this.send({ type: 'stream', on: this.streaming });
+      this.send({ type: 'held', ...this.held });
       for (const message of this.early.splice(0)) this.send(message);
     } catch (error) {
       void context.close();
@@ -92,10 +117,13 @@ export class AudioHost {
     }
     if (!this.context) { this.loading = null; return; }
     // Stop may have been pressed, or Play, while it loaded: what counts is what was asked last.
+    this.sendSync();
     this.send({ type: 'run', run: this.run });
     const context = this.context;
     if (context.state !== 'running') {
       await Promise.race([context.resume().catch(() => {}), new Promise(resolve => setTimeout(resolve, START_WAIT_MS))]);
+      // The audio clock stood still until now, so what was placed by it is placed again.
+      this.sendSync();
     }
     this.look();
   }
@@ -109,7 +137,8 @@ export class AudioHost {
     this.state = this.state === 'failed' ? 'failed' : 'off';
     this.changed();
     // Once it has faded the audio is put to rest, which saves the battery.
-    this.resting = setTimeout(() => { if (this.run === 'stopped') void this.context?.suspend(); }, 300);
+    // Discobot is sent silence too, so there it stays awake.
+    if (!this.streaming) this.resting = setTimeout(() => { if (this.run === 'stopped') void this.context?.suspend(); }, 300);
   }
 
   setPatch(patch: Patch): void {
@@ -128,6 +157,66 @@ export class AudioHost {
     this.cable = null;
     this.send({ type: 'watch', cable: id });
   }
+
+  // ---- as Discobot's guest (guest/GuestLink.ts)
+
+  // The sample on which something is to be played that is to be heard in Discobot at `wall`: early by
+  // the latency, since Discobot holds the rack's sound back by as much.
+  private frameAt(wall: number): number { return Math.round(ctxAtWall(this.context!, wall - this.latencyMs) * this.context!.sampleRate); }
+  private sendSync(): void {
+    if (!this.context || !this.transport) return;
+    const { bpm, anchorWall, anchorBeat } = this.transport;
+    this.send({ type: 'sync', sync: { bpm, frame: this.frameAt(anchorWall), beat: anchorBeat } });
+  }
+  setLatency(ms: number): void { this.latencyMs = ms; this.sendSync(); }
+  follow(transport: Transport | null): void {
+    this.transport = transport;
+    clearInterval(this.syncing);
+    if (!transport) { this.stop(); return; }
+    this.syncing = setInterval(() => this.sendSync(), SYNC_MS);
+    if (this.run === 'playing') this.sendSync(); else void this.start('playing');
+  }
+  stream(on: boolean): void { this.streaming = on; this.send({ type: 'stream', on }); }
+  setHeld(held: Record<string, 'play' | 'listen'>, refused: string[]): void { this.held = { held, refused }; this.send({ type: 'held', held, refused }); }
+
+  notes(source: string, events: NoteEvent[]): void {
+    for (const event of events) if (event.kind === 'on') this.keys.add(event.id); else if (event.kind === 'off') this.keys.delete(event.id);
+    if (this.run === 'stopped' && events.some(event => event.kind !== 'off')) void this.start('live');
+    if (this.run === 'live') this.restAfterKeys(events);
+    this.whenOpen(() => {
+      const rate = this.context!.sampleRate, now = this.context!.currentTime * rate, timed: TimedEvent[] = [];
+      for (const event of events) {
+        const frame = this.frameAt(event.wall), { id } = event;
+        if (event.kind === 'off') timed.push({ kind: 'off', source, frame, id });
+        else if (event.kind === 'drum') timed.push({ kind: 'drum', source, frame, id, drum: event.drum, velocity: event.velocity });
+        else {
+          timed.push({ kind: 'on', source, frame, id, volts: (event.note - 60) / 12, velocity: event.velocity });
+          if (event.kind === 'note') { timed.push({ kind: 'off', source, frame: frame + Math.round(event.durationMs / 1000 * rate), id }); this.noteLate((now - frame) / rate * 1000); }
+        }
+      }
+      this.send({ type: 'events', events: timed });
+    });
+  }
+  stopNotes(source: string | null, wall: number): void {
+    if (source === null) this.keys.clear();
+    this.whenOpen(() => this.send({ type: 'stopNotes', source, frame: this.frameAt(wall) }));
+  }
+  // A key cannot come early, but a note of the sequencer can, and a run of late ones is told of.
+  private noteLate(ms: number): void {
+    if (ms <= 0 || this.run !== 'playing') { this.lateRun = this.lateMs = 0; return; }
+    this.lateMs = Math.max(this.lateMs, ms);
+    if (++this.lateRun >= 4) { this.onNotesLate(this.lateMs); this.lateRun = this.lateMs = 0; }
+  }
+  private restAfterKeys(events: NoteEvent[]): void {
+    clearTimeout(this.keysRest);
+    if (this.keys.size) return;
+    const longest = Math.max(0, ...events.map(event => (event.kind === 'note' ? event.durationMs : 0)));
+    this.keysRest = setTimeout(() => { if (this.run === 'live') this.stop(); }, longest + REST_AFTER_KEYS_MS);
+  }
+  private whenOpen(then: () => void): void {
+    if (this.node) then(); else void this.loading?.then(() => { if (this.node) then(); }, () => {});
+  }
+
   viewOf(id: string): Float32Array { return this.views.get(id) ?? NOTHING; }
   // How lively each of a module's outputs is now, in volts.
   levelsOf(id: string): Float32Array { return this.run === 'stopped' ? NOTHING : this.levels[id] ?? NOTHING; }
