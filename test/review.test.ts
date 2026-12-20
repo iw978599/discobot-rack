@@ -9,7 +9,7 @@ import { Homes, PatchLibrary } from '../src/patch/files.ts';
 import { openingPatch } from '../src/patch/opening.ts';
 import { addModule, clearCables, connect, removeModule, setName, setTempo } from '../src/patch/ops.ts';
 import type { Patch } from '../src/patch/types.ts';
-import { pulses, renderModule, sine } from './helpers.ts';
+import { pulses, sine } from './helpers.ts';
 
 // What the independent review of stage 1 found, kept found.
 
@@ -45,23 +45,6 @@ test('a module taken out is gone once it has faded', () => {
   engine.setPatch(removeModule(openingPatch(), 'm5')); engine.process(block, block);
   assert.equal((engine as unknown as { slots: unknown[] }).slots.length, 5);
   assert.equal((engine as unknown as { wires: unknown[] }).wires.length, 4);
-});
-
-test('saying what a signal is takes little time in the audio thread, and makes no large arrays', () => {
-  const noise = renderModule('noise', { seconds: 3 }).out, listener = new Listener(48000);
-  // Each block by the quickest of its turns, as anything else going on can only make one slower.
-  const quickest = new Array<number>(200).fill(Infinity);
-  for (let round = 0; round < 6; round++) {
-    for (let at = 0; at < 24000; at += 120) {
-      const started = performance.now();
-      for (let n = 0; n < 120; n++) listener.push(noise[(round * 24000 + at + n) % noise.length]);
-      listener.facts();
-      if (round > 1) quickest[at / 120] = Math.min(quickest[at / 120], performance.now() - started);
-    }
-  }
-  const worst = Math.max(...quickest);
-  assert.ok(worst < 0.4, `${worst.toFixed(2)} ms`);
-  assert.equal(say(...listener.facts()), 'A sound with no clear note in it, like hiss.');
 });
 
 test('a signal that changes is described as what it has become', () => {

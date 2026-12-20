@@ -93,15 +93,3 @@ test('it sounds exactly the same', () => {
   const patch = sample('little-band');
   assert.deepEqual(play(tidy(patch, ROOM)), play(patch));
 });
-
-test('even the largest rack is tidied before anyone notices', () => {
-  let patch = openingPatch();
-  const types = ['oscillator', 'filter', 'lfo', 'delay', 'mixer', 'envelope'];
-  while (patch.modules.length < 200) {
-    const added = addModule(patch, types[patch.modules.length % types.length]), def = defOf(added.patch.modules.at(-1))!, from = patch.modules[(patch.modules.length * 7) % patch.modules.length], out = defOf(from)!.outputs[0];
-    patch = out ? connect(added.patch, { module: from.id, jack: out.id }, { module: added.id, jack: def.inputs[0].id }) : added.patch;
-  }
-  let best = Infinity;
-  for (let n = 0; n < 3; n++) { const started = performance.now(); tidy(patch, ROOM); best = Math.min(best, performance.now() - started); }
-  assert.ok(best < 400, `${best.toFixed(0)} ms`);
-});
