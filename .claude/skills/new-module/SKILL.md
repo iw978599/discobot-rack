@@ -36,6 +36,12 @@ whether the rack is missing something that every module could use; if it is, add
   `does` says what a cable into it makes happen, in under 80 letters. No jargon that the sentence does not explain.
 - **The drawing** shows what the module is doing now, from `view`, in the colours in `draw.ts`. It is also the module's
   picture in the library, so it must look like something before it has run.
+- **A face** (`face` in the definition, helpers in `src/modules/faces.ts`) is a picture that says what the module does, in a
+  colour of its own, with each knob where the picture has it. `oscillator.ts`, `filter.ts`, `orbit.ts` and `envelope.ts`
+  show how. The part that moves is `live.draw`. `test/faces.test.ts` checks that nothing is on top of anything else; add
+  the module to its list. Give it a jack for nearly everything it can do, and a test for each, since none is for show.
+- **Changing a module that is in use:** keep the ids of its knobs and jacks, and have new ones do nothing until they are
+  used, so that older racks sound exactly as they did. Prove it with a test.
 - **What is touched on a screen** goes in `src/ui/overlays.tsx`, works from the keyboard, and keeps its settings in `data`,
   which `checkData` makes safe whatever it is given.
 - **Other people's code:** check the licence of each file (GPL-3.0 must be able to take it in), credit it in `CREDITS.md`

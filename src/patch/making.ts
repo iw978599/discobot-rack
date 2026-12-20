@@ -39,7 +39,8 @@ export function suggestFace(patch: Patch, ids: string[]): Face {
   // What has been turned is what matters, and after that what comes first on each panel.
   const knobs = modules.flatMap(module => (defOf(module)?.knobs ?? []).map((knob, at) => ({ module: module.id, knob: knob.id, turned: module.knobs[knob.id] !== knob.default, at })));
   const chosen = new Set([...knobs].sort((a, b) => Number(b.turned) - Number(a.turned) || a.at - b.at).slice(0, 6));
-  const crossed = jacks.outputs.filter(jack => jack.crossed), free = jacks.outputs.filter(({ ref }) => !patch.cables.some(cable => same(cable.from, ref)));
+  // With no cable going out, it is what nothing else inside listens to that is wanted, and not every spare jack.
+  const crossed = jacks.outputs.filter(jack => jack.crossed), free = jacks.outputs.filter(({ ref }) => !patch.cables.some(cable => cable.from.module === ref.module));
   return {
     name: 'My module', screen: modules.at(-1)?.id ?? '', knobs: knobs.filter(knob => chosen.has(knob)).map(({ module, knob }) => ({ module, knob })),
     inputs: jacks.inputs.filter(jack => jack.crossed).map(jack => jack.refs).slice(0, FRONT_JACKS),

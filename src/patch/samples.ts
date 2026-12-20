@@ -18,7 +18,7 @@ export const SAMPLES: Sample[] = [
       },
       {
         title: 'Separate notes', why: 'The Amplifier opens and shuts the sound. The Envelope tells it when: the Gate says a note has begun, and the Envelope draws how it rises and fades.',
-        actions: [add('env', 'envelope'), add('amp', 'amplifier'), plug('seq.gate', 'env.gate'), plug('env.out', 'amp.move'), plug('tone.out', 'amp.in'), plug('amp.out', 'out.left')],
+        actions: [add('env', 'envelope', 1), add('amp', 'amplifier'), plug('seq.gate', 'env.gate'), plug('env.out', 'amp.move'), plug('tone.out', 'amp.in'), plug('amp.out', 'out.left')],
       },
       {
         title: 'A filter', why: 'A Filter takes away the bright part of the tone. Set low, it is round and dull. It goes between the tone and the Amplifier.',
