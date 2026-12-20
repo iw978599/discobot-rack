@@ -71,7 +71,7 @@ export function AddModule({ onClose }: { onClose: () => void }) {
         <section key={group.title}>
           {group.title && <h3>{group.title}</h3>}
           {group.defs.map(def => (
-            <button type="button" className="add-item" key={def.type} onClick={() => add(def.type)}>
+            <button type="button" className="add-item" data-type={def.type} key={def.type} onClick={() => add(def.type)}>
               <Picture def={def} />
               <span><b>{def.name}</b>{def.help}</span>
             </button>

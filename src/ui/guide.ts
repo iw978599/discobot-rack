@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react';
+import type { Sample } from '../patch/build.ts';
 import type { Patch } from '../patch/types.ts';
 
 // The words of Help and of the tour, and which of them is open.
@@ -43,7 +44,7 @@ export const HELP: Array<{ title: string; lines: Array<[what: string, how: strin
   ] },
   { title: 'Modules', lines: [
     ['Add', 'Add module, at the top. Search by name or by what it does.'],
-    ['Move', 'Drag its name, or press Alt and the arrow keys on it.'],
+    ['Move', 'Drag it by the dots before its name, or press Alt and the arrow keys on it.'],
     ['Copy or remove', 'The small arrow on its panel.'],
     ['Find out more', 'Point at any part of it, or press its question mark.'],
     ['The lamps', 'Each output has one, which glows with what is coming out of it.'],
@@ -71,6 +72,7 @@ export const HELP: Array<{ title: string; lines: Array<[what: string, how: strin
   { title: 'Saving', lines: [
     ['By itself', 'The rack is kept in this browser as you work.'],
     ['By name', 'Save and Open, in the Patch menu.'],
+    ['Something new', 'Sample patches, in the Patch menu, has racks to open or to build step by step.'],
     ['Somewhere else', 'Export file and Import file, in the Patch menu, take a rack to another computer or person.'],
   ] },
   { title: 'No sound?', lines: [
@@ -79,8 +81,10 @@ export const HELP: Array<{ title: string; lines: Array<[what: string, how: strin
   ] },
 ];
 
-type Open = 'help' | 'tour' | null;
+type Open = 'help' | 'tour' | 'samples' | Sample | null;
 let open: Open = null;
 const listeners = new Set<() => void>();
+// Builds a sample patch, step by step.
+export const showTutorial = (sample: Sample) => showGuide(sample);
 export const showGuide = (next: Open) => { open = next; listeners.forEach(listener => listener()); };
 export const useGuide = () => useSyncExternalStore(listener => { listeners.add(listener); return () => { listeners.delete(listener); }; }, () => open);

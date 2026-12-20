@@ -3,6 +3,7 @@ import { Dialog } from './Dialog.tsx';
 import { HELP, showGuide, tourSteps, useGuide, type TourStep } from './guide.ts';
 import { place } from './place.ts';
 import { noteOffered } from './start.ts';
+import { SamplesDialog, Tutorial } from './Tutorial.tsx';
 import { store } from './store.ts';
 
 function HelpDialog() {
@@ -11,6 +12,7 @@ function HelpDialog() {
       <p className="help-lead">Sound is made by one module, shaped by others, and heard at the Output. The cables decide the order.</p>
       <div className="dialog-buttons help-buttons">
         <button type="button" className="main" autoFocus onClick={() => showGuide('tour')}>Take the tour</button>
+        <button type="button" onClick={() => showGuide('samples')}>Sample patches</button>
       </div>
       <div className="help-parts">
         {HELP.map(part => (
@@ -76,5 +78,5 @@ function Tour() {
 
 export function Guide() {
   const open = useGuide();
-  return open === 'help' ? <HelpDialog /> : open === 'tour' ? <Tour /> : null;
+  return open === 'help' ? <HelpDialog /> : open === 'tour' ? <Tour /> : open === 'samples' ? <SamplesDialog /> : open ? <Tutorial key={open.id} sample={open} /> : null;
 }

@@ -95,7 +95,9 @@ button { cursor: pointer; background: none; border: 0; }
 .mod:focus-within { border-color: var(--edge-strong); }
 .mod-dragged { opacity: 0.45; }
 .mod header { display: flex; align-items: flex-start; gap: 3px; height: 34px; }
-.mod-grab { flex: 1; min-width: 0; text-align: left; cursor: grab; touch-action: none; }
+.mod-grab { position: relative; padding-left: 13px; flex: 1; min-width: 0; text-align: left; cursor: grab; touch-action: none; }
+.mod-grab::before { content: ''; position: absolute; left: 0; top: 1px; width: 8px; height: 28px; background: radial-gradient(circle, #8f9396 1.1px, transparent 1.6px) 0 0 / 4px 4px; }
+.mod-grab:hover::before { filter: brightness(1.6); }
 .mod-grab:active { cursor: grabbing; }
 .mod-name { display: block; font-size: var(--type-large); font-weight: 700; letter-spacing: 0.06em; line-height: 1.05; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .mod-grab:hover .mod-name { text-decoration: underline; }
@@ -128,7 +130,7 @@ button { cursor: pointer; background: none; border: 0; }
 .knob line { stroke: var(--value); stroke-width: 2.8; stroke-linecap: round; }
 .knob-tip { fill: var(--value); }
 .knob-label { margin-top: 2px; font-size: var(--type-caption); line-height: 14px; color: var(--text-label); white-space: nowrap; }
-.knob-text { width: max-content; max-width: 100%; field-sizing: content; min-width: 30px; height: 17px; padding: 0 4px; text-align: center; background: var(--surface-display); border: 0; border-radius: var(--corner-control); font: 400 var(--type-label) / 17px var(--led-font); letter-spacing: 0; text-transform: none; color: var(--value); }
+.knob-text { width: max-content; max-width: 76px; field-sizing: content; min-width: 30px; height: 17px; padding: 0 4px; text-align: center; background: var(--surface-display); border: 0; border-radius: var(--corner-control); font: 400 var(--type-label) / 17px var(--led-font); letter-spacing: 0; text-transform: none; color: var(--value); }
 
 /* The jacks stand in a bay of their own, the outputs on a lighter ground with a lamp each. */
 .jacks { display: flex; justify-content: space-evenly; align-items: stretch; margin-top: auto; background: var(--surface-inset); border: 1px solid var(--edge-faint); border-top-color: #101112; border-radius: var(--corner-panel); }
@@ -244,3 +246,18 @@ dialog li .kept { flex: 1; text-align: left; text-transform: none; font-size: va
   .mod .about-button, .mod .menu > button { width: 30px; height: 30px; font-size: var(--type-label); }
   .menu .menu-list button { padding: 10px; }
 }
+
+/* The sample patches, and the card that builds one. Its ring does not dim the rack, which is in use. */
+.samples { margin-top: 14px; }
+dialog .samples li { align-items: center; gap: 8px; padding: 10px 12px; background: var(--surface-inset); border: 1px solid var(--edge-faint); border-radius: var(--corner-panel); }
+.samples li > div { flex: 1; min-width: 0; }
+.samples strong { font-size: var(--type-large); letter-spacing: 0.06em; color: var(--text); }
+.samples p { color: var(--text-label); }
+.tutorial-ring { box-shadow: 0 0 14px var(--on), inset 0 0 10px #ffb00055; }
+.tutorial ul { list-style: none; margin-top: 10px; display: flex; flex-direction: column; gap: 4px; max-height: 200px; overflow: auto; }
+.tutorial li { position: relative; padding-left: 20px; font: 400 var(--type-label) / 1.4 var(--sentence-font); letter-spacing: 0; text-transform: none; color: var(--text); }
+.tutorial li::before { content: ''; position: absolute; left: 3px; top: 5px; width: 8px; height: 8px; border-radius: 50%; background: var(--lamp-off); box-shadow: 0 0 0 1px var(--edge-deep); }
+.tutorial li.done { color: var(--text-faint); }
+.tutorial li.done::before { background: var(--on); box-shadow: 0 0 6px var(--on); }
+.tip .tutorial-done { color: var(--value); }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
