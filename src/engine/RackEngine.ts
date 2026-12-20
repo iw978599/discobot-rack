@@ -1,4 +1,5 @@
 import { laneId } from '../patch/lanes.ts';
+import { unfold, type Front } from '../patch/made.ts';
 import { LISTENED, NO_LINK, PLAYED, REFUSED } from '../modules/discobot-lane.ts';
 import type { Patch } from '../patch/types.ts';
 import { Listener, type Facts } from '../modules/describe.ts';
@@ -62,6 +63,8 @@ function seedFor(seed: number, id: string): number {
 
 export class RackEngine {
   private slots: Slot[] = [];
+  // Whose screen and outputs stand for each module the player has made.
+  private fronts = new Map<string, Front>();
   private wires: Wire[] = [];
   private outs: Slot[] = [];
   // Where each output module keeps its Volume knob, or -1.
@@ -102,7 +105,9 @@ export class RackEngine {
     this.glide = 1 - Math.exp(-4 / (0.005 * sampleRate));
   }
 
-  setPatch(patch: Patch): void {
+  setPatch(whole: Patch): void {
+    const { patch, fronts } = unfold(whole);
+    this.fronts = fronts;
     if (!this.sync) this.transport.bpm = patch.tempo;
     this.volumeTarget = patch.volume;
     const before = new Map(this.slots.filter(slot => !slot.removed).map(slot => [slot.id, slot]));
@@ -264,11 +269,17 @@ export class RackEngine {
   }
 
   view(moduleId: string, target: Float32Array): number {
-    return this.slots.find(slot => slot.id === moduleId && !slot.removed)?.processor.view?.(target) ?? 0;
+    const id = this.fronts.get(moduleId)?.screen ?? moduleId;
+    return this.slots.find(slot => slot.id === id && !slot.removed)?.processor.view?.(target) ?? 0;
   }
 
   // How lively each output has been, in volts, since this was last asked.
   levels(moduleId: string, target: Float32Array): number {
+    const front = this.fronts.get(moduleId);
+    if (front) {
+      front.outputs.forEach(([id, output], at) => { const peaks = this.slots.find(slot => slot.id === id && !slot.removed)?.peaks; target[at] = peaks?.[output] ?? 0; if (peaks) peaks[output] = 0; });
+      return front.outputs.length;
+    }
     const peaks = this.slots.find(slot => slot.id === moduleId && !slot.removed)?.peaks;
     if (!peaks) return 0;
     target.set(peaks);

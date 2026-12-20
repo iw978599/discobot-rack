@@ -310,3 +310,36 @@ dialog form > p { margin-bottom: 12px; }
 .live-lamp { background: var(--lamp-off); border: 1px solid var(--edge-deep); }
 .live-lamp.on { background: var(--on); box-shadow: 0 0 6px var(--on); }
 .live-who { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; }
+
+/* Making a module out of others. */
+.mod[data-type="made"] .mod-job { color: var(--on); }
+.mod-cover { position: absolute; inset: 0; z-index: 8; display: grid; place-items: center; cursor: pointer; border: 0; border-radius: var(--corner-panel); background: rgba(8, 9, 10, 0.28); touch-action: pan-x pan-y; }
+.mod-cover:hover:not(:disabled) { background: rgba(255, 176, 0, 0.1); }
+.mod-cover:disabled { cursor: not-allowed; background: rgba(8, 9, 10, 0.72); }
+.mod-cover span { padding: 6px 12px; background: var(--surface-control); border: 1px solid var(--edge-control); border-radius: var(--corner-control); color: var(--text-label); }
+.mod-picked { outline: 3px solid var(--on); outline-offset: -3px; }
+.mod-picked .mod-cover { background: none; }
+.pick-box { position: fixed; z-index: 9; pointer-events: none; border: 1px solid var(--on); background: rgba(255, 176, 0, 0.12); }
+.make { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); gap: 20px; }
+.make fieldset { min-width: 0; margin: 14px 0 0; padding: 0; border: 0; }
+.make legend { margin-bottom: 6px; letter-spacing: 0.1em; color: var(--value); }
+.ticks { display: flex; flex-wrap: wrap; gap: 5px; }
+.ticks + .ticks { margin-top: 5px; }
+.ticks:empty { display: none; }
+dialog .ticks label { display: inline-flex; align-items: center; gap: 7px; min-height: 34px; padding: 0 11px 0 8px; background: var(--surface-control); border: 1px solid var(--edge-control); border-radius: var(--corner-control); color: var(--text-plain); cursor: pointer; }
+dialog .ticks label.on { border-color: var(--on); color: var(--text); }
+dialog .ticks label:has(:disabled) { color: #7d8184; cursor: not-allowed; }
+dialog .ticks label:focus-within { outline: 2px solid #fff; outline-offset: 2px; }
+dialog .ticks input { display: inline-block; width: 16px; height: 16px; margin: 0; padding: 0; accent-color: var(--on); }
+.ticks small { color: var(--text-faint); font-size: var(--type-caption); text-transform: none; letter-spacing: 0.02em; }
+.make-seen { align-self: start; position: sticky; top: 64px; }
+.make-panel { display: flex; justify-content: safe center; overflow-x: auto; padding: 12px; background: var(--surface-rail); border: 1px solid var(--edge-faint); border-radius: var(--corner-panel); }
+/* These are jacks, and not the buttons of a dialog. */
+dialog .make-panel .jack { padding: 4px 1px 5px; background: none; border: 0; border-radius: 0; font-size: var(--type-caption); line-height: 13px; letter-spacing: 0.04em; color: var(--text-label); }
+dialog .make-panel .jack-out { background: #43474b; color: var(--text); }
+dialog .make-panel .jack-in + .jack-out { border-left: 1px solid #101112; }
+.add-own { position: relative; }
+.add-own .add-item { padding-bottom: 30px; }
+.add-forget { position: absolute; right: 18px; bottom: 10px; padding: 3px 8px; background: var(--surface-control); border: 1px solid var(--edge-control); border-radius: var(--corner-control); font-size: var(--type-caption); color: var(--text-faint); }
+.add-forget:hover { border-color: var(--hover); color: var(--text); }
+@media (max-width: 719px) { .make { grid-template-columns: minmax(0, 1fr); } .make-seen { position: static; } dialog .ticks label { min-height: 44px; } }

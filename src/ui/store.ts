@@ -5,7 +5,8 @@ import { Homes } from '../patch/files.ts';
 import { History } from '../patch/history.ts';
 import type { LiveSession } from '../live/LiveSession.ts';
 import { library, opening } from './start.ts';
-import { defOf, withIds } from '../patch/ops.ts';
+import { withIds } from '../patch/ops.ts';
+import { missingFrom } from '../patch/sanitize.ts';
 import type { Patch } from '../patch/types.ts';
 
 // The rack being worked on. Every edit is made here: it is remembered for Undo, and the sound hears of it.
@@ -50,7 +51,7 @@ class RackStore {
   private seen() {
     const patch = this.history.current;
     const undo = this.live?.session ?? this.history;
-    const missing = [...new Set(patch.modules.filter(module => !defOf(module.type)).map(module => module.type))];
+    const missing = missingFrom(patch.modules);
     return { patch, missing, canUndo: undo.canUndo, canRedo: undo.canRedo, said: this.said, keeping: this.keeping };
   }
   private changed(before: Patch) {

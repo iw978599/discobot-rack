@@ -1,5 +1,6 @@
 import { PatchLibrary, type Shelf } from '../patch/files.ts';
 import { openingPatch } from '../patch/opening.ts';
+import { Yours } from '../patch/yours.ts';
 
 // A browser with storage turned off throws at the very mention of it.
 export function shelf(): Shelf {
@@ -9,6 +10,7 @@ export function shelf(): Shelf {
   }
 }
 export const library = new PatchLibrary(shelf());
+export const yours = new Yours(shelf());
 
 // The rack the page opens with: the one that was there last time, or the basic voice.
 export const opening = () => library.loadCurrent() ?? openingPatch();

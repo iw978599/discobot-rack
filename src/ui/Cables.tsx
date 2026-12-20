@@ -16,7 +16,7 @@ function jackPoints(rack: HTMLElement): Map<string, Point> {
 }
 
 const signalOf = (patch: Patch, module: string, jack: string) => {
-  const def = defOf(patch.modules.find(entry => entry.id === module)?.type ?? '');
+  const def = defOf(patch.modules.find(entry => entry.id === module));
   return (def?.outputs.find(entry => entry.id === jack) ?? def?.inputs.find(entry => entry.id === jack))?.signal ?? 'move';
 };
 

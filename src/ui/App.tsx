@@ -3,6 +3,7 @@ import { AddModule } from './AddModule.tsx';
 import { Guide } from './Guide.tsx';
 import { HelpTip } from './HelpTip.tsx';
 import { LiveStrip } from './LiveStrip.tsx';
+import { MakeBar } from './MakeBar.tsx';
 import { Notice } from './Notice.tsx';
 import { Rack } from './Rack.tsx';
 import { TopBar } from './TopBar.tsx';
@@ -46,6 +47,7 @@ export function App() {
       <TopBar adding={adding} onAdd={() => setAdding(!adding)} />
       <Notice />
       <LiveStrip />
+      <MakeBar />
       <div className="below"><Rack />{adding && <AddModule onClose={() => { setAdding(false); document.querySelector<HTMLElement>('.add-button')?.focus(); }} />}</div>
       <HelpTip />
       <Guide />

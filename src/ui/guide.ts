@@ -78,6 +78,7 @@ export const HELP: Array<{ title: string; lines: Array<[what: string, how: strin
     ['Something new', 'Sample patches, in the Patch menu, has racks to open or to build step by step.'],
     ['As sound', 'Export audio, in the Patch menu, makes a WAV of some bars, or records what you play.'],
     ['Somewhere else', 'Export file and Import file, in the Patch menu, take a rack to another computer or person.'],
+    ['Your own module', 'Make a module, in the Patch menu, turns several modules into one, with the knobs you choose on its front. Its menu opens it up again, keeps it for other racks, or saves it as a file for a friend.'],
   ] },
   { title: 'No sound?', lines: [
     ['Follow it back', 'Start at the Output: its screen shows whether anything arrives. Then go back along the cables one module at a time.'],

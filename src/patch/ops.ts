@@ -1,5 +1,6 @@
 import { MODULES } from '../modules/index.ts';
 import type { ModuleDef } from '../engine/types.ts';
+import { MADE, madeDef, type MadeData } from './made.ts';
 import type { JackRef, Patch, PatchModule } from './types.ts';
 
 // Every edit there is. Each takes a patch and returns a new one, or the same one when nothing
@@ -7,13 +8,17 @@ import type { JackRef, Patch, PatchModule } from './types.ts';
 
 export const TEMPO_MIN = 20, TEMPO_MAX = 400;
 
-export const defOf = (type: string): ModuleDef | undefined => (Object.hasOwn(MODULES, type) ? MODULES[type] : undefined);
+// What a module is. One the player has made is worked out from what is in it.
+export function defOf(module: { type: string; data?: unknown } | undefined): ModuleDef | undefined {
+  if (!module) return undefined;
+  return module.type === MADE ? madeDef(module.data as MadeData) : Object.hasOwn(MODULES, module.type) ? MODULES[module.type] : undefined;
+}
 
 // In a live session two people add things at once, so each one's ids have an ending of their own.
 let ending = '';
 export function withIds<T>(tag: string, work: () => T): T { ending = tag && `-${tag}`; try { return work(); } finally { ending = ''; } }
 
-function newId(taken: Array<{ id: string }>, letter: string): string {
+export function newId(taken: Array<{ id: string }>, letter: string): string {
   let most = 0;
   for (const { id } of taken) { const n = new RegExp(`^${letter}(\\d{1,9})(?:-|$)`).exec(id); if (n) most = Math.max(most, Number(n[1])); }
   return `${letter}${most + 1}${ending}`;
@@ -30,7 +35,7 @@ const edit = (patch: Patch, id: string, change: (module: PatchModule) => PatchMo
 const find = (patch: Patch, id: string) => patch.modules.find(module => module.id === id);
 
 export function addModule(patch: Patch, type: string, row?: number): { patch: Patch; id: string } {
-  const def = defOf(type);
+  const def = defOf({ type });
   if (!def) return { patch, id: '' };
   const last = patch.modules.reduce((most, module) => Math.max(most, module.row), 0), id = newId(patch.modules, 'm');
   const knobs = Object.fromEntries(def.knobs.map(knob => [knob.id, knob.default]));
@@ -64,14 +69,14 @@ export function moveModule(patch: Patch, id: string, row: number, index: number)
 }
 
 export function setKnob(patch: Patch, id: string, knob: string, value: number): Patch {
-  const module = find(patch, id), def = module && defOf(module.type)?.knobs.find(entry => entry.id === knob);
+  const module = find(patch, id), def = defOf(module)?.knobs.find(entry => entry.id === knob);
   if (!module || !def || !Number.isFinite(value)) return patch;
   const set = Math.max(def.min, Math.min(def.max, value));
   return module.knobs[knob] === set ? patch : edit(patch, id, old => ({ ...old, knobs: { ...old.knobs, [knob]: set } }));
 }
 
 export function setData(patch: Patch, id: string, data: unknown): Patch {
-  const module = find(patch, id), def = module && defOf(module.type);
+  const module = find(patch, id), def = defOf(module);
   if (!def?.checkData) return patch;
   const safe = def.checkData(data);
   return JSON.stringify(safe) === JSON.stringify(module!.data) ? patch : edit(patch, id, old => ({ ...old, data: safe }));
@@ -79,7 +84,7 @@ export function setData(patch: Patch, id: string, data: unknown): Patch {
 
 const hasJack = (patch: Patch, ref: JackRef, side: 'inputs' | 'outputs') => {
   const module = find(patch, ref.module);
-  return Boolean(module && defOf(module.type)?.[side].some(jack => jack.id === ref.jack));
+  return Boolean(defOf(module)?.[side].some(jack => jack.id === ref.jack));
 };
 const same = (a: JackRef, b: JackRef) => a.module === b.module && a.jack === b.jack;
 

@@ -7,14 +7,14 @@ import type { Point } from './cableShape.ts';
 import { host, useSound } from './store.ts';
 
 function nameOf(patch: Patch, ref: JackRef, side: 'inputs' | 'outputs'): string {
-  const type = patch.modules.find(module => module.id === ref.module)?.type ?? '', def = defOf(type);
-  return `${def?.name ?? type} ${def?.[side].find(jack => jack.id === ref.jack)?.label ?? ref.jack}`;
+  const module = patch.modules.find(entry => entry.id === ref.module), def = defOf(module);
+  return `${def?.name ?? module?.type ?? ''} ${def?.[side].find(jack => jack.id === ref.jack)?.label ?? ref.jack}`;
 }
 
 // What the cable under the pointer is carrying, drawn and in words.
 // `pinned` is a cable that was clicked: it stays until something else is, and can be unplugged.
 export function CableTip({ patch, cable, at, pinned, onUnplug }: { patch: Patch; cable: PatchCable; at: Point; pinned: boolean; onUnplug: () => void }) {
-  const into = defOf(patch.modules.find(module => module.id === cable.to.module)?.type ?? '')?.inputs.find(jack => jack.id === cable.to.jack);
+  const into = defOf(patch.modules.find(module => module.id === cable.to.module))?.inputs.find(jack => jack.id === cable.to.jack);
   const { run } = useSound(), canvas = useRef<HTMLCanvasElement>(null), [words, setWords] = useState('');
   useEffect(() => {
     host.watchCable(cable.id);

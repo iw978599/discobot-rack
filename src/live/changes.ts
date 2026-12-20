@@ -1,4 +1,5 @@
 import { MAX_CABLES, MAX_MODULES, readModule } from '../patch/sanitize.ts';
+import { weightOf } from '../patch/made.ts';
 import { closeRows, defOf, removeModule, setData, setKnob, setName, setTempo, setVolume } from '../patch/ops.ts';
 import type { JackRef, Patch, PatchCable, PatchModule } from '../patch/types.ts';
 
@@ -38,7 +39,7 @@ function layOut(patch: Patch, order: Array<[string, number]>): Patch {
 
 function plug(patch: Patch, cable: PatchCable): Patch {
   const jack = (ref: JackRef, side: 'inputs' | 'outputs') => {
-    const module = patch.modules.find(entry => entry.id === ref.module), def = module && defOf(module.type);
+    const module = patch.modules.find(entry => entry.id === ref.module), def = defOf(module);
     return Boolean(module && (!def || def[side].some(entry => entry.id === ref.jack)));
   };
   if (!jack(cable.from, 'outputs') || !jack(cable.to, 'inputs')) return patch;
@@ -48,7 +49,7 @@ function plug(patch: Patch, cable: PatchCable): Patch {
 
 function apply(patch: Patch, change: Change): Patch {
   switch (change.k) {
-    case 'add': return patch.modules.length >= MAX_MODULES || patch.modules.some(module => module.id === change.module.id) ? patch : { ...patch, modules: closeRows([...patch.modules, change.module]) };
+    case 'add': return weightOf([...patch.modules, change.module]) > MAX_MODULES || patch.modules.some(module => module.id === change.module.id) ? patch : { ...patch, modules: closeRows([...patch.modules, change.module]) };
     case 'remove': return removeModule(patch, change.id);
     case 'layout': return layOut(patch, change.order);
     case 'knob': return setKnob(patch, change.id, change.knob, change.value);
