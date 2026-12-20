@@ -65,6 +65,8 @@ import { blender } from './blender.ts';
 import { tidalShapes } from './tidal-shapes.ts';
 import { randomTunes } from './random-tunes.ts';
 
+import { dress } from './plates.ts';
+
 const LIST: ModuleDef[] = [
   oscillator, manyVoices, wavetable, fmPair, superSaw, resonator, struckObjects, noise, kick, snare, hat, clap,
   filter, ladder, vowel, amplifier, wavefolder, drive, crusher, ringMod, blender, mixer, panner, compressor,
@@ -77,4 +79,6 @@ const LIST: ModuleDef[] = [
 ];
 
 // Every module there is, by its type. The order is the order they are offered in.
-export const MODULES: Record<string, ModuleDef> = Object.fromEntries(LIST.map(def => [def.type, def]));
+export const MODULES: Record<string, ModuleDef> = Object.fromEntries(LIST.map(def => [def.type, dress(def)]));
+// The same before they are given faces and more jacks, for the tests to compare with.
+export const PLAIN: Record<string, ModuleDef> = Object.fromEntries(LIST.map(def => [def.type, def]));

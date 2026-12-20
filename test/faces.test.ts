@@ -4,6 +4,7 @@ import { Svf, fastExp2, svfCoefficient } from '../src/engine/dsp.ts';
 import { C4_HZ } from '../src/engine/types.ts';
 import { MODULES } from '../src/modules/index.ts';
 import { shaped } from '../src/modules/oscillator.ts';
+import { PLATES } from '../src/modules/plates.ts';
 import { crossings, edges, frequencyOf, peak, pulses, renderModule, rms, sine, trigger } from './helpers.ts';
 
 const FACED = ['oscillator', 'filter', 'orbit', 'envelope'];
@@ -15,11 +16,12 @@ function strength(sound: Float32Array, hz: number): number {
 }
 
 test('everything on a face has its place on it, and nothing is on top of anything else', () => {
-  for (const type of FACED) {
+  for (const type of [...FACED, ...Object.keys(PLATES)]) {
     const def = MODULES[type], face = def.face!;
     assert.ok(face && face.art.length > 100, type);
     assert.deepEqual(Object.keys(face.knobs).sort(), def.knobs.map(knob => knob.id).sort(), type);
     const boxes = Object.entries(face.knobs).map(([id, at]) => 'r' in at ? { id, left: at.x - at.r - 9, right: at.x + at.r + 9, top: at.y - at.r - 9, bottom: at.y + at.r + 24 } : { id, left: at.x - 16, right: at.x + 16, top: at.top - 18, bottom: at.top + at.travel + 10 });
+    if (face.window) boxes.push({ id: 'the window', left: face.window.x, right: face.window.x + face.window.w, top: face.window.y, bottom: face.window.y + face.window.h });
     for (const box of boxes) assert.ok(box.left >= 0 && box.right <= def.width && box.top >= 28 && box.bottom <= 242, `${type} ${box.id} is off its face: ${JSON.stringify(box)}`);
     for (const [n, a] of boxes.entries()) for (const b of boxes.slice(n + 1)) assert.ok(a.right <= b.left || b.right <= a.left || a.bottom <= b.top || b.bottom <= a.top, `${type}: ${a.id} is on ${b.id}`);
     for (const list of [def.inputs, def.outputs]) assert.ok((def.width - 16) / list.length >= 40, `${type} has no room for its jacks`);

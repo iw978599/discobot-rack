@@ -50,7 +50,7 @@ export const ModulePanel = memo(function ModulePanel({ module, dragged, onGrab }
   const inputs = jacks.inputs.map(jack => <Jack key={`in ${jack.id}`} module={id} moduleName={name} jack={jack} direction="in" />);
   const outputs = jacks.outputs.map(jack => <Jack key={`out ${jack.id}`} module={id} moduleName={name} jack={jack} direction="out" />);
   return (
-    <section className={`mod${face ? ' mod-face' : ''}${dragged ? ' mod-dragged' : ''}${pick === 'picked' ? ' mod-picked' : ''}`} data-id={id} data-type={module.type} aria-label={name}
+    <section className={`mod${face ? ' mod-face' : ''}${face && def.width < 134 + 11 * def.name.length ? ' mod-slim' : ''}${dragged ? ' mod-dragged' : ''}${pick === 'picked' ? ' mod-picked' : ''}`} data-id={id} data-type={module.type} aria-label={name}
       style={{ '--w': def?.width ?? 200, ...(face ? { '--ground': face.ground, '--ink': face.ink } : {}) } as CSSProperties}>
       {/* Our own drawing, and the same for every one of its kind. */}
       {face && <svg className="mod-art" viewBox={`0 0 ${def.width} 368`} aria-hidden="true" dangerouslySetInnerHTML={{ __html: face.art }} />}

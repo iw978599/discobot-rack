@@ -14,9 +14,10 @@ export function Screen({ def, module }: { def: ModuleDef; module: PatchModule })
   const canvas = useRef<HTMLCanvasElement>(null), latest = useRef(module);
   latest.current = module;
   useEffect(() => (canvas.current ? addScreen(canvas.current, def, () => latest.current) : undefined), [def]);
-  if (def.face) { const { live } = def.face; return live ? <canvas ref={canvas} className="face-live" aria-hidden="true" style={{ left: live.x, top: live.y, width: live.w, height: live.h }} /> : null; }
+  const live = def.face?.live, glass = def.face?.window;
+  if (live) return <canvas ref={canvas} className="face-live" aria-hidden="true" style={{ left: live.x, top: live.y, width: live.w, height: live.h }} />;
   return (
-    <div className="screen">
+    <div className={glass ? 'screen face-window' : 'screen'} style={glass && { left: glass.x, top: glass.y, width: glass.w, height: glass.h, borderRadius: glass.shape }}>
       <canvas ref={canvas} aria-hidden="true" hidden={def.type === 'note'} />
       {def.type === 'sequencer' && <Steps module={module} />}
       {def.type === 'keyboard' && <Keys id={module.id} />}

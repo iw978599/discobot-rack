@@ -40,7 +40,9 @@ export function suggestFace(patch: Patch, ids: string[]): Face {
   const knobs = modules.flatMap(module => (defOf(module)?.knobs ?? []).map((knob, at) => ({ module: module.id, knob: knob.id, turned: module.knobs[knob.id] !== knob.default, at })));
   const chosen = new Set([...knobs].sort((a, b) => Number(b.turned) - Number(a.turned) || a.at - b.at).slice(0, 6));
   // With no cable going out, it is what nothing else inside listens to that is wanted, and not every spare jack.
-  const crossed = jacks.outputs.filter(jack => jack.crossed), free = jacks.outputs.filter(({ ref }) => !patch.cables.some(cable => cable.from.module === ref.module));
+  const crossed = jacks.outputs.filter(jack => jack.crossed), last = jacks.outputs.filter(({ ref }) => !patch.cables.some(cable => cable.from.module === ref.module));
+  // Its sound, if it has any, before what else it can say.
+  const sounds = last.filter(({ ref }) => defOf(modules.find(module => module.id === ref.module))?.outputs.find(jack => jack.id === ref.jack)?.signal === 'sound'), free = sounds.length ? sounds : last;
   return {
     name: 'My module', screen: modules.at(-1)?.id ?? '', knobs: knobs.filter(knob => chosen.has(knob)).map(({ module, knob }) => ({ module, knob })),
     inputs: jacks.inputs.filter(jack => jack.crossed).map(jack => jack.refs).slice(0, FRONT_JACKS),

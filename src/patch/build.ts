@@ -81,6 +81,23 @@ export function perform(patch: Patch, sample: Sample, at: number): Patch {
   return next;
 }
 
+// Each module on the row it asks for, or, where that has grown too wide to see, on a new one under it.
+const WIDEST = 1255;
+export function fitRows(sample: Sample): Sample {
+  const asked = adds(sample), put = new Map<string, number>();
+  let next = 0;
+  for (const row of [...new Set(asked.map(action => action.row))].sort((a, b) => a - b)) {
+    let used = 0, at = next++;
+    for (const action of asked.filter(entry => entry.row === row)) {
+      const wide = (defOf(action)?.width ?? 200) + 3;
+      if (used && used + wide > WIDEST) { at = next++; used = 0; }
+      put.set(action.name, at);
+      used += wide;
+    }
+  }
+  return { ...sample, steps: sample.steps.map(step => ({ ...step, actions: step.actions.map(action => (action.kind === 'add' ? { ...action, row: put.get(action.name)! } : action)) })) };
+}
+
 export const samplePatch = (sample: Sample): Patch => sample.steps.reduce((patch, _step, at) => perform(patch, sample, at), emptyFor(sample));
 
 // What an action is, in the words on the panels. Two modules of a kind are told apart by what they are for.
