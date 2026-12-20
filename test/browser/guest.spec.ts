@@ -59,7 +59,8 @@ test('Play With has the rack play a lane, and its sound goes back to that lane o
   await say(page, { type: 'offerNotes', source: 'synth:1' });
   await expect.poll(async () => (await got(page, 'selectNotes')).at(-1)?.sources).toEqual([{ id: 'synth:1', mode: 'play' }]);
   await say(page, { type: 'notesSelected', sources: [{ id: 'synth:1', mode: 'play' }] });
-  await expect(rack.locator('.mod[data-type="discobot-lane"]')).toHaveCount(1);
+  await expect(rack.locator('.mod[data-type="discobot-lane"]')).toBeInViewport();
+  await expect(rack.getByText('New here?')).toHaveCount(0);
   const anchor = await play(page);
   const wall = anchor + 500;
   await say(page, { type: 'notes', source: 'synth:1', events: [{ kind: 'note', id: 1, note: 64, velocity: 1, wall, durationMs: 300 }] });

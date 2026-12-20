@@ -44,6 +44,11 @@ function add(type: string) {
   const row = last && wide + MODULES[type].width > Math.max(room, 1255) ? rows.length : undefined;
   let id = '';
   store.edit(patch => { const added = addModule(patch, type, row); id = added.id; return added.patch; });
+  showModule(id);
+}
+
+// Brings a module that has just been added into sight, and marks it for a moment.
+export function showModule(id: string) {
   requestAnimationFrame(() => {
     const panel = document.querySelector<HTMLElement>(`.mod[data-id="${CSS.escape(id)}"]`), calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     panel?.scrollIntoView({ block: 'nearest', inline: 'center', behavior: calm ? 'auto' : 'smooth' });

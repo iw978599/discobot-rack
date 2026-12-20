@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react';
+import { showModule } from '../ui/AddModule.tsx';
 import { host, store } from '../ui/store.ts';
 import { GuestLink } from './GuestLink.ts';
 
@@ -9,7 +10,14 @@ let origin: string | null = null;
 const framed = window.parent !== window;
 const post = (message: object, transfer: Transferable[] = []) => { if (framed) window.parent.postMessage(message, origin ?? '*', transfer); };
 
-export const link = new GuestLink(post, { patch: () => store.patch, load: store.load, edit: store.edit, say: store.say }, host);
+// A module that Discobot's Play With adds is brought into sight, as one added by hand is.
+function edit(change: Parameters<typeof store.edit>[0]) {
+  const before = store.patch.modules.length;
+  store.edit(change);
+  if (store.patch.modules.length > before) showModule(store.patch.modules.at(-1)!.id);
+}
+
+export const link = new GuestLink(post, { patch: () => store.patch, load: store.load, edit, say: store.say }, host);
 
 if (framed) {
   let last = store.patch;
