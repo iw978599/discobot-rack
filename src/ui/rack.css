@@ -53,6 +53,10 @@ button { cursor: pointer; background: none; border: 0; }
 .tempo input:focus { cursor: text; }
 .top .play { min-width: 92px; }
 .icon { width: 10px; height: 10px; margin-right: 8px; fill: currentColor; vertical-align: -0.5px; }
+.tempo output { font-size: var(--type-display); line-height: 1.2; color: var(--value); text-shadow: 0 0 8px var(--value-glow); }
+.linked { display: flex; align-items: center; gap: 7px; padding: 0 10px; white-space: nowrap; color: var(--text); }
+.linked i { width: 8px; height: 8px; border-radius: 50%; background: var(--lamp-off); border: 1px solid var(--edge-deep); }
+.linked.on i { background: var(--on); box-shadow: 0 0 6px var(--on); }
 .space { flex: 1; }
 .load { width: 44px; height: 8px; padding: 1px; background: var(--surface-display); border: 1px solid var(--edge-deep); border-radius: var(--corner-panel); overflow: hidden; flex: none; }
 .load i { display: block; height: 100%; background: var(--value); transition: width 0.4s; }

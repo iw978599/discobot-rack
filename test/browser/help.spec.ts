@@ -47,7 +47,7 @@ test('a module is found by what it does and added to the rack', async ({ page })
   await page.getByRole('button', { name: 'Add module', exact: true }).click();
   const search = page.getByRole('searchbox');
   await expect(search).toBeFocused();
-  await expect(page.locator('.add-item')).toHaveCount(28);
+  await expect(page.locator('.add-item')).toHaveCount(30);
   await search.fill('echo');
   await page.locator('.add-item', { hasText: 'Delay' }).click();
   expect(await names(page)).toContain('Delay');

@@ -62,6 +62,12 @@ export const HELP: Array<{ title: string; lines: Array<[what: string, how: strin
     ['Tab, Enter, Delete', 'Go from jack to jack, plug in, unplug.'],
     ['Escape', 'Put down a cable, or close what is open.'],
   ] },
+  { title: 'With Discobot Studio', lines: [
+    ['Connect', 'In Discobot, choose Project, Add Guest Instrument, and give this page\u2019s address. Tempo, Play and Stop then come from Discobot.'],
+    ['Play a lane', 'Choose Play With on a synth lane there. A Discobot Lane module is added and cabled in for you.'],
+    ['Use the drums', 'Discobot Drums gives a pulse for each drum that is hit.'],
+    ['Scenes', 'The rack is kept with the project, and each scene can have its own.'],
+  ] },
   { title: 'Saving', lines: [
     ['By itself', 'The rack is kept in this browser as you work.'],
     ['By name', 'Save and Open, in the Patch menu.'],

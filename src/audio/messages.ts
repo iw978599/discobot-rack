@@ -1,4 +1,5 @@
-import type { RackEngine, Run } from '../engine/RackEngine.ts';
+import type { RackEngine, Run, Sync, TimedEvent } from '../engine/RackEngine.ts';
+import type { Block } from './collect.ts';
 import type { Facts } from '../modules/describe.ts';
 import type { Patch } from '../patch/types.ts';
 
@@ -8,15 +9,22 @@ export type ToWorklet =
   | { type: 'run'; run: Run }
   | { type: 'message'; module: string; message: unknown }
   | { type: 'visible'; modules: string[] }
-  | { type: 'watch'; cable: string | null };
+  | { type: 'watch'; cable: string | null }
+  | { type: 'sync'; sync: Sync | null }
+  | { type: 'events'; events: TimedEvent[] }
+  | { type: 'stopNotes'; source: string | null; frame: number }
+  | { type: 'held'; held: Record<string, 'play' | 'listen'>; refused: string[] }
+  // Whether the sound goes to Discobot in blocks in place of the speakers.
+  | { type: 'stream'; on: boolean };
 
 export interface CableView { values: Float32Array; facts: Facts }
 export type FromWorklet =
   | { type: 'views'; views: Record<string, Float32Array>; levels: Record<string, Float32Array>; cable: CableView | null }
-  | { type: 'load'; load: number };
+  | { type: 'load'; load: number }
+  | { type: 'block'; block: Block };
 
 // The audio thread's side: the engine, and the modules whose numbers the page wants.
-export interface Receiver { engine: RackEngine; visible: string[] }
+export interface Receiver { engine: RackEngine; visible: string[]; streaming?: boolean }
 
 export function handle(receiver: Receiver, message: ToWorklet): void {
   switch (message?.type) {
@@ -25,6 +33,11 @@ export function handle(receiver: Receiver, message: ToWorklet): void {
     case 'message': receiver.engine.message(message.module, message.message); break;
     case 'visible': receiver.visible = message.modules; break;
     case 'watch': receiver.engine.watchCable(message.cable); break;
+    case 'sync': receiver.engine.setSync(message.sync); break;
+    case 'events': for (const event of message.events) receiver.engine.event(event); break;
+    case 'stopNotes': receiver.engine.stopNotes(message.source, message.frame); break;
+    case 'held': receiver.engine.setHeld(message.held, message.refused); break;
+    case 'stream': receiver.streaming = message.on; break;
   }
 }
 

@@ -1,9 +1,11 @@
 // The audio worklet. vite.config.ts bundles this file into public/audio-worklet.js.
 import { RackEngine } from '../engine/RackEngine.ts';
 import { MODULES } from '../modules/index.ts';
+import { Collector } from './collect.ts';
 import { handle, readViews, type FromWorklet, type Receiver, type ToWorklet } from './messages.ts';
 
 declare const sampleRate: number;
+declare const currentFrame: number;
 declare class AudioWorkletProcessor { readonly port: MessagePort }
 declare function registerProcessor(name: string, processor: new () => AudioWorkletProcessor): void;
 
@@ -12,6 +14,7 @@ const now = typeof performance === 'object' ? () => performance.now() : () => Da
 
 class RackProcessor extends AudioWorkletProcessor {
   private receiver: Receiver = { engine: new RackEngine(MODULES, sampleRate), visible: [] };
+  private collector = new Collector();
   private sinceViews = 0;
   private sinceLoad = 0;
   private spent = 0;
@@ -23,7 +26,15 @@ class RackProcessor extends AudioWorkletProcessor {
 
   process(_inputs: Float32Array[][], outputs: Float32Array[][]): boolean {
     const [left, right] = outputs[0], started = now();
-    this.receiver.engine.process(left, right ?? new Float32Array(left.length));
+    const { engine } = this.receiver, other = right ?? new Float32Array(left.length);
+    engine.frame = currentFrame;
+    engine.process(left, other);
+    if (this.receiver.streaming) {
+      const block = this.collector.push(currentFrame, left, other, engine.returns);
+      if (block) this.port.postMessage({ type: 'block', block } satisfies FromWorklet, block.sounds.flatMap(sound => [sound.left.buffer, sound.right.buffer]));
+      // Discobot is heard instead, or it would be heard twice.
+      left.fill(0); other.fill(0);
+    }
     this.sinceViews += left.length;
     if (this.sinceViews >= sampleRate / 30) {
       this.sinceViews = 0;

@@ -4,6 +4,8 @@ import { attenuator } from './attenuator.ts';
 import { chorus } from './chorus.ts';
 import { clock } from './clock.ts';
 import { delay } from './delay.ts';
+import { discobotDrums } from './discobot-drums.ts';
+import { discobotLane } from './discobot-lane.ts';
 import { divider } from './divider.ts';
 import { drive } from './drive.ts';
 import { envelope } from './envelope.ts';
@@ -35,7 +37,7 @@ const LIST: ModuleDef[] = [
   envelope, lfo, sampleHold, attenuator,
   clock, sequencer, euclid, divider,
   keyboard, quantizer,
-  output, scope,
+  output, scope, discobotLane, discobotDrums,
   flock, translator,
 ];
 
