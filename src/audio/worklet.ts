@@ -1,7 +1,7 @@
 // The audio worklet. vite.config.ts bundles this file into public/audio-worklet.js.
 import { RackEngine } from '../engine/RackEngine.ts';
 import { MODULES } from '../modules/index.ts';
-import { Collector } from './collect.ts';
+import { Collector, type Block } from './collect.ts';
 import { handle, readViews, type FromWorklet, type Receiver, type ToWorklet } from './messages.ts';
 
 declare const sampleRate: number;
@@ -15,6 +15,7 @@ const now = typeof performance === 'object' ? () => performance.now() : () => Da
 class RackProcessor extends AudioWorkletProcessor {
   private receiver: Receiver = { engine: new RackEngine(MODULES, sampleRate), visible: [] };
   private collector = new Collector();
+  private recorder: Collector | null = null;
   private sinceViews = 0;
   private sinceLoad = 0;
   private spent = 0;
@@ -22,6 +23,10 @@ class RackProcessor extends AudioWorkletProcessor {
   constructor() {
     super();
     this.port.onmessage = ({ data }: MessageEvent<ToWorklet>) => handle(this.receiver, data);
+  }
+
+  private keep(block: Block | null, end: boolean): void {
+    if (block || end) this.port.postMessage({ type: 'recorded', block, end } satisfies FromWorklet, block ? [block.sounds[0].left.buffer, block.sounds[0].right.buffer] : []);
   }
 
   process(_inputs: Float32Array[][], outputs: Float32Array[][]): boolean {
@@ -35,6 +40,10 @@ class RackProcessor extends AudioWorkletProcessor {
       // Discobot is heard instead, or it would be heard twice.
       left.fill(0); other.fill(0);
     }
+    if (this.receiver.recording) {
+      this.recorder ??= new Collector(4096);
+      this.keep(this.recorder.push(currentFrame, left, other, []), false);
+    } else if (this.recorder) { this.keep(this.recorder.flush(), true); this.recorder = null; }
     this.sinceViews += left.length;
     if (this.sinceViews >= sampleRate / 30) {
       this.sinceViews = 0;

@@ -3,6 +3,7 @@ import type { KnobDef } from '../engine/types.ts';
 import { TEMPO_MAX, TEMPO_MIN, clearCables, setTempo, setVolume } from '../patch/ops.ts';
 import { showGuide } from './guide.ts';
 import { useLink } from '../guest/start.ts';
+import { RecordingLight } from './ExportDialog.tsx';
 import { Knob } from './Knob.tsx';
 import { LoadMeter } from './LoadMeter.tsx';
 import { MenuItem } from './Menu.tsx';
@@ -60,6 +61,7 @@ export function TopBar({ adding, onAdd }: { adding: boolean; onAdd: () => void }
       {link.linked ? <span className={`linked${link.playing ? ' on' : ''}`}><i />With Discobot</span> : <button type="button" className={`play main${stops ? ' stops' : ''}${playing ? ' playing' : ''}`} onClick={() => { if (stops) host.stop(); else playOrStop(); }}><svg className="icon" viewBox="0 0 10 10" aria-hidden="true"><path d={stops ? 'M1 1h8v8H1z' : 'M1 0l9 5-9 5z'} /></svg>{stops ? 'Stop' : 'Play'}</button>}
       {run === 'live' && !narrow && <button type="button" onClick={() => host.stop()}>Stop</button>}
       <button type="button" className="add-button" aria-expanded={adding} onClick={onAdd}>Add module</button>
+      <RecordingLight />
       <span className="space" />
       {narrow ? (
         <PatchMenu label="More" before={shut => {

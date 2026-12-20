@@ -261,3 +261,20 @@ dialog .samples li { align-items: center; gap: 8px; padding: 10px 12px; backgrou
 .tutorial li.done::before { background: var(--on); box-shadow: 0 0 6px var(--on); }
 .tip .tutorial-done { color: var(--value); }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* Exporting. */
+.export-part + .export-part { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--edge); }
+.export-part h3 { margin-bottom: 4px; letter-spacing: 0.12em; color: var(--value); }
+.choices { display: flex; margin: 12px 0; }
+.choices label { position: relative; flex: 1; padding: 8px 0; text-align: center; background: var(--surface-control); border: 1px solid var(--edge-control); margin-left: -1px; color: var(--text-plain); cursor: pointer; }
+.choices label.on { background: var(--on); border-color: var(--on); color: var(--text-on); }
+.choices label:focus-within { outline: 2px solid #fff; outline-offset: 2px; z-index: 1; }
+dialog .choices input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+dialog .tick { display: flex; align-items: center; gap: 8px; }
+dialog .tick input { display: inline-block; width: 18px; height: 18px; margin: 0; accent-color: var(--on); }
+.export-bar { height: 10px; margin-top: 12px; padding: 1px; background: var(--surface-display); border: 1px solid var(--edge-deep); border-radius: var(--corner-panel); }
+.export-bar i { display: block; height: 100%; background: var(--value); }
+.export-part [role="status"] { margin-top: 10px; color: var(--value); }
+.export-part [role="status"]:empty { display: none; }
+.top button.recording { display: flex; align-items: center; gap: 7px; border-color: var(--danger); font-family: var(--led-font); font-weight: 400; color: var(--text); }
+.recording i { width: 9px; height: 9px; border-radius: 50%; background: var(--danger); box-shadow: 0 0 7px var(--danger); }

@@ -3,6 +3,7 @@ import type { Run, TimedEvent } from '../engine/RackEngine.ts';
 import type { LinkSound, NoteEvent, Transport } from '../guest/GuestLink.ts';
 import { ctxAtWall, wallAtCtx } from '../guest/clock.ts';
 import type { Patch } from '../patch/types.ts';
+import { Recording } from './recording.ts';
 import workletUrl from 'virtual:audio-worklet';
 import { staleViews, type CableView, type FromWorklet, type ToWorklet } from './messages.ts';
 
@@ -47,6 +48,11 @@ export class AudioHost implements LinkSound {
   private lateMs = 0;
   private keys = new Set<number>();
   private keysRest: ReturnType<typeof setTimeout> | undefined;
+  // Set while what is heard is being recorded.
+  recording = false;
+  private kept: Recording | null = null;
+  private recordingFull: () => void = () => {};
+  private recordingEnded: (() => void) | null = null;
   onBlock: (source: string | null, wall: number, sampleRate: number, left: Float32Array, right: Float32Array) => void = () => {};
   onNotesLate: (ms: number) => void = () => {};
 
@@ -69,6 +75,13 @@ export class AudioHost implements LinkSound {
         if (data.type === 'block') {
           const wall = wallAtCtx(context, data.block.frame / context.sampleRate);
           for (const sound of data.block.sounds) this.onBlock(sound.source, wall, context.sampleRate, sound.left, sound.right);
+          return;
+        }
+        if (data.type === 'recorded') {
+          const sound = data.block?.sounds[0];
+          // With no room for more it is finished where it is.
+          if (sound && this.kept && !this.kept.add(sound.left, sound.right) && this.recording && !this.recordingEnded) this.recordingFull();
+          if (data.end) this.recordingEnded?.();
           return;
         }
         for (const [id, view] of Object.entries(data.views)) this.views.set(id, view);
@@ -156,6 +169,35 @@ export class AudioHost implements LinkSound {
     this.watching = id;
     this.cable = null;
     this.send({ type: 'watch', cable: id });
+  }
+
+  // Records what is heard, from now, starting the rack if it is stopped. `whenFull` is called if it
+  // reaches its longest.
+  async startRecording(whenFull: () => void): Promise<void> {
+    if (this.recording) return;
+    if (this.run === 'stopped') await this.start('playing');
+    if (!this.context || this.recording) return;
+    this.kept = new Recording(this.context.sampleRate);
+    this.recordingFull = whenFull;
+    this.recording = true;
+    this.send({ type: 'record', on: true });
+    this.changed();
+  }
+  recordedSeconds(): number { return this.kept?.seconds ?? 0; }
+  async stopRecording(): Promise<Recording | null> {
+    if (!this.recording || this.recordingEnded) return null;
+    // The last of it is on its way, unless the sound is at rest and has no more to send.
+    await new Promise<void>(resolve => {
+      this.recordingEnded = resolve;
+      this.send({ type: 'record', on: false });
+      setTimeout(resolve, this.context?.state === 'running' ? 1000 : 0);
+    });
+    const { kept } = this;
+    this.recordingEnded = null;
+    this.recording = false;
+    this.kept = null;
+    this.changed();
+    return kept;
   }
 
   // ---- as Discobot's guest (guest/GuestLink.ts)

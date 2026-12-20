@@ -73,6 +73,7 @@ export const HELP: Array<{ title: string; lines: Array<[what: string, how: strin
     ['By itself', 'The rack is kept in this browser as you work.'],
     ['By name', 'Save and Open, in the Patch menu.'],
     ['Something new', 'Sample patches, in the Patch menu, has racks to open or to build step by step.'],
+    ['As sound', 'Export audio, in the Patch menu, makes a WAV of some bars, or records what you play.'],
     ['Somewhere else', 'Export file and Import file, in the Patch menu, take a rack to another computer or person.'],
   ] },
   { title: 'No sound?', lines: [

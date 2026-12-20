@@ -3,7 +3,10 @@ import { fileName, readText } from '../patch/files.ts';
 import { openingPatch } from '../patch/opening.ts';
 import { setName } from '../patch/ops.ts';
 import type { Patch } from '../patch/types.ts';
+import { useLink } from '../guest/start.ts';
 import { Dialog } from './Dialog.tsx';
+import { ExportDialog } from './ExportDialog.tsx';
+import { download } from './download.ts';
 import { showGuide } from './guide.ts';
 import { Menu, MenuItem } from './Menu.tsx';
 import { library } from './start.ts';
@@ -17,13 +20,7 @@ function save() {
   store.say(id ? `Saved ${patch.name}.` : NOT_SAVED);
 }
 
-function exportFile(patch: Patch) {
-  const link = document.createElement('a'), url = URL.createObjectURL(new Blob([JSON.stringify(patch, null, 1)], { type: 'application/json' }));
-  link.href = url;
-  link.download = fileName(patch.name);
-  link.click();
-  setTimeout(() => URL.revokeObjectURL(url), 10_000);
-}
+const exportFile = (patch: Patch) => download(fileName(patch.name), JSON.stringify(patch, null, 1), 'application/json');
 
 async function importFile(file: File) {
   const read = readText(await file.text().catch(() => ''));
@@ -32,8 +29,8 @@ async function importFile(file: File) {
 
 // `before` and `after` are what else the menu holds where the bar has no room for it.
 export function PatchMenu({ label, before, after }: { label: string; before?: (shut: () => void) => ReactNode; after?: ReactNode }) {
-  const { patch } = usePatchStore(), file = useRef<HTMLInputElement>(null), [open, setOpen] = useState<'save' | 'open' | null>(null), [name, setNewName] = useState('');
-  const [kept, setKept] = useState(() => library.list()), close = () => setOpen(null);
+  const { patch } = usePatchStore(), file = useRef<HTMLInputElement>(null), [open, setOpen] = useState<'save' | 'open' | 'audio' | null>(null), [name, setNewName] = useState('');
+  const [kept, setKept] = useState(() => library.list()), close = () => setOpen(null), { linked } = useLink();
   const nameIt = () => { setKept(library.list()); setNewName(patch.name); setOpen('save'); };
   return (
     <>
@@ -48,6 +45,8 @@ export function PatchMenu({ label, before, after }: { label: string; before?: (s
             {item('Open', () => { setKept(library.list()); setOpen('open'); })}
             {item('Save', () => { if (library.hasHome(patch, store.homes.of(patch))) save(); else nameIt(); })}
             {item('Save as', nameIt)}
+            {/* In Discobot the rack is part of the song, which Discobot exports. */}
+            {!linked && item('Export audio', () => setOpen('audio'))}
             {item('Export file', () => exportFile(patch))}
             {item('Import file', () => file.current?.click())}
             {after}
@@ -59,6 +58,7 @@ export function PatchMenu({ label, before, after }: { label: string; before?: (s
         event.target.value = '';
         if (chosen) void importFile(chosen);
       }} />
+      {open === 'audio' && <ExportDialog onClose={close} />}
       {open === 'save' && <Dialog title="Save as" onClose={close}>
         <form onSubmit={event => { event.preventDefault(); store.edit(now => setName(now, name)); save(); close(); }}>
           <label>Name<input autoFocus maxLength={60} value={name} onChange={event => setNewName(event.target.value)} onFocus={event => event.target.select()} /></label>

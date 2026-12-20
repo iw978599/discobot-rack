@@ -15,16 +15,20 @@ export type ToWorklet =
   | { type: 'stopNotes'; source: string | null; frame: number }
   | { type: 'held'; held: Record<string, 'play' | 'listen'>; refused: string[] }
   // Whether the sound goes to Discobot in blocks in place of the speakers.
-  | { type: 'stream'; on: boolean };
+  | { type: 'stream'; on: boolean }
+  // Whether what is heard is also sent to be kept.
+  | { type: 'record'; on: boolean };
 
 export interface CableView { values: Float32Array; facts: Facts }
 export type FromWorklet =
   | { type: 'views'; views: Record<string, Float32Array>; levels: Record<string, Float32Array>; cable: CableView | null }
   | { type: 'load'; load: number }
-  | { type: 'block'; block: Block };
+  | { type: 'block'; block: Block }
+  // `end` is the last of a recording.
+  | { type: 'recorded'; block: Block | null; end: boolean };
 
 // The audio thread's side: the engine, and the modules whose numbers the page wants.
-export interface Receiver { engine: RackEngine; visible: string[]; streaming?: boolean }
+export interface Receiver { engine: RackEngine; visible: string[]; streaming?: boolean; recording?: boolean }
 
 export function handle(receiver: Receiver, message: ToWorklet): void {
   switch (message?.type) {
@@ -38,6 +42,7 @@ export function handle(receiver: Receiver, message: ToWorklet): void {
     case 'stopNotes': receiver.engine.stopNotes(message.source, message.frame); break;
     case 'held': receiver.engine.setHeld(message.held, message.refused); break;
     case 'stream': receiver.streaming = message.on; break;
+    case 'record': receiver.recording = message.on; break;
   }
 }
 
