@@ -9,10 +9,14 @@ export const TEMPO_MIN = 20, TEMPO_MAX = 400;
 
 export const defOf = (type: string): ModuleDef | undefined => (Object.hasOwn(MODULES, type) ? MODULES[type] : undefined);
 
+// In a live session two people add things at once, so each one's ids have an ending of their own.
+let ending = '';
+export function withIds<T>(tag: string, work: () => T): T { ending = tag && `-${tag}`; try { return work(); } finally { ending = ''; } }
+
 function newId(taken: Array<{ id: string }>, letter: string): string {
   let most = 0;
-  for (const { id } of taken) { const n = new RegExp(`^${letter}(\\d{1,9})$`).exec(id); if (n) most = Math.max(most, Number(n[1])); }
-  return `${letter}${most + 1}`;
+  for (const { id } of taken) { const n = new RegExp(`^${letter}(\\d{1,9})(?:-|$)`).exec(id); if (n) most = Math.max(most, Number(n[1])); }
+  return `${letter}${most + 1}${ending}`;
 }
 
 // Rows are numbered from 0 with none left out.

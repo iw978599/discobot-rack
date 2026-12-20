@@ -5,7 +5,8 @@ import type { JackRef, Patch, PatchCable, PatchModule } from './types.ts';
 // Makes a rack out of anything: a file, or what this browser kept. What can be put right is, and
 // what cannot be a rack at all is refused with a reason that can be shown.
 
-const MAX_MODULES = 200, MAX_CABLES = 800, MAX_TEXT = 2_000_000;
+export const MAX_MODULES = 200, MAX_CABLES = 800;
+const MAX_TEXT = 2_000_000;
 
 export type ReadResult = { ok: true; patch: Patch; missing: string[] } | { ok: false; reason: string };
 
@@ -16,7 +17,7 @@ const number = (value: unknown, min: number, max: number, fallback: number) =>
 const name = (value: unknown) => (typeof value === 'string' && value.length > 0 && value.length <= 60 ? value : null);
 const refuse = (reason: string): ReadResult => ({ ok: false, reason });
 
-function readModule(value: unknown): PatchModule | null {
+export function readModule(value: unknown): PatchModule | null {
   const given = object(value), id = name(given?.id), type = name(given?.type);
   if (!given || !id || !type) return null;
   const row = Math.round(number(given.row, 0, 1000, 0)), knobs = object(given.knobs) ?? {}, def = defOf(type);

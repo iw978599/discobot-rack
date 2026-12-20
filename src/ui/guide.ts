@@ -74,6 +74,7 @@ export const HELP: Array<{ title: string; lines: Array<[what: string, how: strin
     ['By itself', 'The rack is kept in this browser as you work.'],
     ['By name', 'Save and Open, in the Patch menu.'],
     ['In your account', 'Sign in with your Discobot Studio account, and Save as can keep a rack there. Open finds it in any browser, and shares it with people you name.'],
+    ['Together', 'A shared rack is live: while several of you have it open, each sees what the others do. Undo takes back only your own. Each person presses Play for themselves.'],
     ['Something new', 'Sample patches, in the Patch menu, has racks to open or to build step by step.'],
     ['As sound', 'Export audio, in the Patch menu, makes a WAV of some bars, or records what you play.'],
     ['Somewhere else', 'Export file and Import file, in the Patch menu, take a rack to another computer or person.'],

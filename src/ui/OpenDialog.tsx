@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { KeptRack, SharedRack } from '../account/api.ts';
 import { account, cloud, said, useUser } from '../account/start.ts';
+import { joinLive } from '../live/start.ts';
 import { Dialog } from './Dialog.tsx';
 import { library } from './start.ts';
 import { store } from './store.ts';
@@ -15,8 +16,8 @@ function Sharing({ rack, onBack }: { rack: KeptRack; onBack: () => void }) {
   };
   useEffect(() => { void run(); }, [rack.id]);
   return <>
-    <p>People you share {rack.name} with can open it and save changes to it. Only you can delete it.</p>
-    <form className="share-form" onSubmit={event => { event.preventDefault(); void run(async () => { await account.share(rack.id, name.trim()); setName(''); }); }}>
+    <p>People you share {rack.name} with can open it and save changes to it. While several of you have it open, you are in it together. Only you can delete it.</p>
+    <form className="share-form" onSubmit={event => { event.preventDefault(); void run(async () => { await account.share(rack.id, name.trim()); setName(''); const home = store.homes.of(store.patch); if (typeof home === 'object' && home?.id === rack.id && cloud.hasHome(home)) joinLive(home); }); }}>
       <label>Their Discobot username<input autoFocus required autoCapitalize="none" autoComplete="off" spellCheck={false} value={name} onChange={event => setName(event.target.value)} /></label>
       <button type="submit" className="main" disabled={busy}>Share</button>
     </form>
@@ -44,12 +45,12 @@ export function OpenDialog({ onClose }: { onClose: () => void }) {
   useEffect(() => { here.current = true; return () => { here.current = false; }; }, []);
   useEffect(() => { setRacks(null); setSharing(null); if (who !== null) void run(); }, [who]);
 
-  const open = async (id: string, owner: string | null) => {
+  const open = async (id: string, owner: string | null, shared: boolean) => {
     setBusy(true); setError('');
     try {
       const read = await cloud.open(id, owner);
       if (!here.current) return;
-      if (read.ok) { store.replace(read.patch, read.home); onClose(); return; }
+      if (read.ok) { store.replace(read.patch, read.home); if (shared) joinLive(read.home); onClose(); return; }
       setError(read.reason);
     } catch (problem) { if (here.current) setError(said(problem)); }
     if (here.current) setBusy(false);
@@ -62,7 +63,7 @@ export function OpenDialog({ onClose }: { onClose: () => void }) {
         <h3>In your account</h3>
         {racks === null ? !error && <p role="status">Looking in your account.</p> : racks.own.length === 0 ? <p>Nothing yet. Use Save as to keep this rack in your account.</p> : <ul>{racks.own.map(rack => (
           <li key={rack.id}>
-            <button type="button" className="kept" disabled={busy} onClick={() => void open(rack.id, null)}>{rack.name}</button>
+            <button type="button" className="kept" disabled={busy} onClick={() => void open(rack.id, null, rack.sharedWith > 0)}>{rack.name}</button>
             <button type="button" disabled={busy} aria-label={`Share ${rack.name}`} onClick={() => setSharing(rack)}>{rack.sharedWith ? `Shared: ${rack.sharedWith}` : 'Share'}</button>
             <button type="button" disabled={busy} aria-label={sure === rack.id ? `Delete ${rack.name} for good` : `Delete ${rack.name}`} onBlur={() => setSure('')} onClick={() => { if (sure !== rack.id) { setSure(rack.id); return; } setSure(''); void run(() => cloud.remove(rack.id, rack.revision)); }}>{sure === rack.id ? 'Sure?' : 'Delete'}</button>
           </li>
@@ -72,7 +73,7 @@ export function OpenDialog({ onClose }: { onClose: () => void }) {
         <h3>Shared with you</h3>
         <ul>{racks.shared.map(rack => (
           <li key={`${rack.owner}/${rack.id}`}>
-            <button type="button" className="kept" disabled={busy} onClick={() => void open(rack.id, rack.owner)}>{rack.name}<small>from {rack.owner}</small></button>
+            <button type="button" className="kept" disabled={busy} onClick={() => void open(rack.id, rack.owner, true)}>{rack.name}<small>from {rack.owner}</small></button>
             <button type="button" disabled={busy} aria-label={`Leave ${rack.name}`} onClick={() => void run(() => account.leave(rack.owner, rack.id))}>Leave</button>
           </li>
         ))}</ul>

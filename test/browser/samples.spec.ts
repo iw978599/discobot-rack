@@ -32,8 +32,8 @@ test('a sample is built step by step, by hand where the player likes', async ({ 
   await expect(page.locator('.mod')).toHaveCount(2);
   for (let n = 0; n < 4; n++) {
     await card.getByRole('button', { name: 'Next' }).click();
-    const box = (await card.boundingBox())!;
-    expect(box.x >= 0 && box.y >= 0 && box.x + box.width <= 1440 && box.y + box.height <= 1000).toBe(true);
+    // It is put in its place just before each frame is drawn, and may be measured between its new words and that.
+    await expect.poll(async () => { const box = (await card.boundingBox())!; return box.x >= 0 && box.y >= 0 && box.x + box.width <= 1440 && box.y + box.height <= 1000; }).toBe(true);
     await card.getByRole('button', { name: 'Do it for me' }).click();
   }
   await expect(card).toContainText('That is the whole patch');

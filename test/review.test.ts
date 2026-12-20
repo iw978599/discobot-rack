@@ -49,18 +49,17 @@ test('a module taken out is gone once it has faded', () => {
 
 test('saying what a signal is takes little time in the audio thread, and makes no large arrays', () => {
   const noise = renderModule('noise', { seconds: 3 }).out, listener = new Listener(48000);
-  let worst = Infinity;
-  // The quickest of several, as anything else going on can only make one slower.
+  // Each block by the quickest of its turns, as anything else going on can only make one slower.
+  const quickest = new Array<number>(200).fill(Infinity);
   for (let round = 0; round < 6; round++) {
-    let slowest = 0;
     for (let at = 0; at < 24000; at += 120) {
       const started = performance.now();
       for (let n = 0; n < 120; n++) listener.push(noise[(round * 24000 + at + n) % noise.length]);
       listener.facts();
-      slowest = Math.max(slowest, performance.now() - started);
+      if (round > 1) quickest[at / 120] = Math.min(quickest[at / 120], performance.now() - started);
     }
-    if (round > 1) worst = Math.min(worst, slowest);
   }
+  const worst = Math.max(...quickest);
   assert.ok(worst < 0.4, `${worst.toFixed(2)} ms`);
   assert.equal(say(...listener.facts()), 'A sound with no clear note in it, like hiss.');
 });

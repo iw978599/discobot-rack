@@ -69,6 +69,13 @@ export class AccountApi {
     try { await this.ask('POST', '/signout', {}, current.token); } catch { /* the session runs out by itself */ }
   }
 
+  // The token goes as the second protocol name, never in the address. A refusal is only seen as a close.
+  liveSocket(owner: string, id: string, was?: string): WebSocket | null {
+    const { current } = this.sessions;
+    if (!current || !this.enabled) return null;
+    try { return new WebSocket(`${this.address.replace(/^http/, 'ws')}/live-racks/${part(owner)}/${part(id)}${was ? `?was=${part(was)}` : ''}`, ['discobot', current.token]); } catch { return null; }
+  }
+
   async racks(): Promise<KeptRack[]> {
     return entries((await this.signed('GET', '/racks', undefined, true)).racks).filter(isRack).map(entry => ({
       id: entry.id, name: entry.name, revision: entry.revision, updatedAt: entry.updatedAt, deleted: entry.deleted === true,

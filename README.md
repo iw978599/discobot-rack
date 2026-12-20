@@ -14,6 +14,8 @@ see what it does. Add module has the rest, more than fifty in all, found by name
 - **Sample patches:** eight racks to open, or to build step by step with a tutorial, in the Patch menu.
 - **Audio:** Export audio, in the Patch menu, makes a WAV of up to 32 bars, or records what you play.
 - **Saving:** the rack is kept in this browser as you work. The Patch menu saves racks by name and as files.
+- **Live sessions:** a rack that is shared is live while several people have it open. Edits go both ways, and Undo
+  takes back only your own (`src/live`).
 - **Accounts:** sign in with a Discobot Studio account to keep racks in it, open them anywhere and share them.
   The server is Discobot's, by its `docs/RACK_API.md`; a build is given its address in `VITE_API_URL`, and has no accounts without one.
 - **Our own:** **Flock**, a swarm of oscillators that gathers onto your note. **Orbit**, a sequencer of

@@ -19,7 +19,7 @@ const NOT_SAVED = 'This browser could not save the patch. Use Export file to kee
 
 function save() {
   const { patch } = store, id = library.save(patch);
-  if (id) store.homes.set(patch, id);
+  if (id) store.setHome(patch, id);
   store.say(id ? `Saved ${patch.name}.` : NOT_SAVED);
 }
 
@@ -30,10 +30,11 @@ interface Overtaken { patch: Patch; home: CloudHome; revision: number }
 // What was found in the way, when the rack in the account is newer than the one this came from.
 async function saveToAccount(home: CloudHome, over?: number): Promise<Overtaken | null> {
   const { patch } = store;
-  store.homes.set(patch, home);
+  store.setHome(patch, home);
   try {
     const saved = await cloud.save(patch, home, over);
     if (saved.kind === 'changed') return { patch, home, revision: saved.revision };
+    if (store.live?.home === home) store.live.session.tellSaved(home.revision);
     store.say(`Saved ${patch.name} to your account.`);
   } catch (error) { store.say(said(error)); }
   return null;

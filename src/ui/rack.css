@@ -29,14 +29,14 @@ button { cursor: pointer; background: none; border: 0; }
 .signal-sound { --signal: var(--sound); } .signal-pitch { --signal: var(--pitch); } .signal-gate { --signal: var(--gate); } .signal-move { --signal: var(--move); }
 
 /* Buttons, all of a kind. The main one of a bar or a dialog is the lightest thing on it; what is on is lit. */
-:is(.top, .tip, dialog, .offer, .said, .add-head) button {
+:is(.top, .tip, dialog, .offer, .said, .add-head, .live) button {
   padding: 6px 10px; background: var(--surface-control); border: 1px solid var(--edge-control); border-radius: var(--corner-control);
   color: var(--text-plain); font: 600 var(--type-label) / 1.2 var(--panel-font); letter-spacing: 0.06em; text-transform: uppercase; white-space: nowrap;
 }
-:is(.top, .tip, dialog, .offer, .said, .add-head) button:hover:not(:disabled) { border-color: var(--hover); color: var(--text); }
-:is(.top, .tip, dialog, .offer, .said, .add-head) button:disabled { background: var(--surface-well); border-color: var(--edge-faint); color: #7d8184; cursor: not-allowed; }
-:is(.top, .tip, dialog, .offer, .said, .add-head) button.main { background: var(--action); border-color: var(--action); color: var(--text-on); padding: 7px 16px; font-size: var(--type-body); }
-:is(.top, .tip, dialog, .offer, .said, .add-head) button.main:hover:not(:disabled) { background: #fff; border-color: #fff; color: var(--text-on); }
+:is(.top, .tip, dialog, .offer, .said, .add-head, .live) button:hover:not(:disabled) { border-color: var(--hover); color: var(--text); }
+:is(.top, .tip, dialog, .offer, .said, .add-head, .live) button:disabled { background: var(--surface-well); border-color: var(--edge-faint); color: #7d8184; cursor: not-allowed; }
+:is(.top, .tip, dialog, .offer, .said, .add-head, .live) button.main { background: var(--action); border-color: var(--action); color: var(--text-on); padding: 7px 16px; font-size: var(--type-body); }
+:is(.top, .tip, dialog, .offer, .said, .add-head, .live) button.main:hover:not(:disabled) { background: #fff; border-color: #fff; color: var(--text-on); }
 .top button.playing, .top button.playing:hover:not(:disabled) { background: var(--on); border-color: var(--on); }
 
 .app { height: 100%; display: flex; flex-direction: column; }
@@ -290,7 +290,7 @@ dialog .tick input { display: inline-block; width: 18px; height: 18px; margin: 0
 .midi-box button { padding: 5px 12px; background: var(--surface-control); border: 1px solid var(--edge-control); border-radius: var(--corner-control); font: 600 var(--type-label) var(--panel-font); letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-plain); }
 
 /* Accounts. A username is shown as it is written. */
-.username, .top .username { text-transform: none; }
+:is(.top, .tip, dialog, .offer, .said, .add-head, .live) .username, .username { text-transform: none; }
 .top .account-button { max-width: 130px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 dialog a { color: var(--value); }
 dialog .problem { margin-bottom: 12px; color: var(--danger-ink); }
@@ -302,3 +302,11 @@ dialog form > p { margin-bottom: 12px; }
 .share-form { display: flex; align-items: flex-end; gap: 6px; margin-top: 12px; }
 .share-form label { flex: 1; }
 .share-form button { margin-bottom: 12px; }
+
+/* A live session: who else is in the rack. */
+.live { display: flex; align-items: center; gap: 10px; margin: 5px 12px 0; padding: 6px 14px; background: var(--surface-panel); border: 1px solid var(--edge); border-radius: var(--corner-panel); }
+.live p { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; font: 400 var(--type-body) / 1.4 var(--sentence-font); letter-spacing: 0; text-transform: none; color: var(--text); }
+.live i { flex: none; width: 8px; height: 8px; border-radius: 50%; }
+.live-lamp { background: var(--lamp-off); border: 1px solid var(--edge-deep); }
+.live-lamp.on { background: var(--on); box-shadow: 0 0 6px var(--on); }
+.live-who { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; }
