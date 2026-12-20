@@ -1,9 +1,9 @@
-import { add, notes, plug, turn, type Sample } from './build.ts';
+import { add, fitRows, notes, plug, turn, type Sample } from './build.ts';
 
 // The sample patches, from the simplest. Each is here for an idea the others do not show, and its
 // steps are its tutorial (build.ts).
 
-export const SAMPLES: Sample[] = [
+const WRITTEN: Sample[] = [
   {
     id: 'first-voice', name: 'First voice', tempo: 110,
     about: 'The classic synth voice: a tone, a filter and an envelope. Start here.',
@@ -407,3 +407,6 @@ export const SAMPLES: Sample[] = [
     ],
   },
 ];
+
+// Their rows are written for modules as wide as they once were.
+export const SAMPLES: Sample[] = WRITTEN.map(fitRows);

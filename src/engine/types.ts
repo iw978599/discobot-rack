@@ -47,6 +47,8 @@ export interface Face {
   knobs: Record<string, KnobPlace>;
   // The part of the picture that moves, drawn over the rest.
   live?: { x: number; y: number; w: number; h: number; draw: Draw };
+  // Or the module's own screen, set into the picture. `shape` is how its corners are cut.
+  window?: { x: number; y: number; w: number; h: number; shape: string };
 }
 
 export interface ModuleDef {
