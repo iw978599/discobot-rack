@@ -59,6 +59,7 @@ export const HELP: Array<{ title: string; lines: Array<[what: string, how: strin
   { title: 'Playing and keys', lines: [
     ['Space', 'Play and stop.'],
     ['A to K', 'Play notes, once there is a Keyboard in the rack. Z and X change octave.'],
+    ['A real keyboard', 'Add MIDI In and press Connect on its screen.'],
     ['Ctrl+Z, Ctrl+Y', 'Undo and redo.'],
     ['Tab, Enter, Delete', 'Go from jack to jack, plug in, unplug.'],
     ['Escape', 'Put down a cable, or close what is open.'],

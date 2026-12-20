@@ -278,3 +278,12 @@ dialog .tick input { display: inline-block; width: 18px; height: 18px; margin: 0
 .export-part [role="status"]:empty { display: none; }
 .top button.recording { display: flex; align-items: center; gap: 7px; border-color: var(--danger); font-family: var(--led-font); font-weight: 400; color: var(--text); }
 .recording i { width: 9px; height: 9px; border-radius: 50%; background: var(--danger); box-shadow: 0 0 7px var(--danger); }
+
+/* Laid over some screens. */
+.grid { position: absolute; inset: 0; z-index: 1; display: grid; grid-template: repeat(4, 1fr) / repeat(16, 1fr); }
+.grid button:hover { background: #ffffff1a; }
+.grid button:focus-visible { outline-offset: -2px; }
+.note-box { position: absolute; inset: 0; width: 100%; height: 100%; padding: 10px; resize: none; background: none; border: 0; color: var(--value); font: 400 var(--type-body) / 1.45 var(--sentence-font); letter-spacing: 0; text-transform: none; }
+.note-box:focus-visible { outline-offset: -2px; }
+.midi-box { position: absolute; inset: auto 8px 10px; z-index: 1; display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; font: 400 var(--type-label) / 1.3 var(--sentence-font); letter-spacing: 0; text-transform: none; color: var(--text-label); }
+.midi-box button { padding: 5px 12px; background: var(--surface-control); border: 1px solid var(--edge-control); border-radius: var(--corner-control); font: 600 var(--type-label) var(--panel-font); letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-plain); }

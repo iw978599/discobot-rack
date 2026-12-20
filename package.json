@@ -11,7 +11,8 @@
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
     "test": "node --import tsx --test \"test/*.test.ts\"",
-    "test:browser": "playwright test"
+    "test:browser": "playwright test",
+    "new-module": "node scripts/new-module.mjs"
   },
   "dependencies": {
     "@fontsource/barlow-condensed": "5.3.0",

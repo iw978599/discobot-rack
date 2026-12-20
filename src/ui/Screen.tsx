@@ -6,6 +6,7 @@ import { keyAt } from '../modules/keyboard.ts';
 import { setData } from '../patch/ops.ts';
 import type { PatchModule } from '../patch/types.ts';
 import { addScreen } from './drawLoop.ts';
+import { Grid, MidiBox, NoteBox } from './overlays.tsx';
 import { lift, press, useHeldCount } from './playing.ts';
 import { store } from './store.ts';
 
@@ -15,9 +16,12 @@ export function Screen({ def, module }: { def: ModuleDef; module: PatchModule })
   useEffect(() => addScreen(canvas.current!, def, () => latest.current), [def]);
   return (
     <div className="screen">
-      <canvas ref={canvas} aria-hidden="true" />
+      <canvas ref={canvas} aria-hidden="true" hidden={def.type === 'note'} />
       {def.type === 'sequencer' && <Steps module={module} />}
       {def.type === 'keyboard' && <Keys id={module.id} />}
+      {def.type === 'trigger-grid' && <Grid module={module} />}
+      {def.type === 'midi-in' && <MidiBox />}
+      {def.type === 'note' && <NoteBox module={module} />}
     </div>
   );
 }

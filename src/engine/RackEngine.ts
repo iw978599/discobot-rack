@@ -310,7 +310,8 @@ export class RackEngine {
     for (let frame = 0; frame < left.length; frame++) {
       if (this.events.length && this.events[0].frame <= start + frame) this.playEvents(start + frame);
       if (following) this.followBeat(start + frame);
-      for (let s = 0; s < slots.length; s++) slots[s].inputs.fill(0);
+      // By hand: `fill` costs more than the modules do, on lists this short and this often.
+      for (let s = 0; s < slots.length; s++) { const { inputs } = slots[s]; for (let n = 0; n < inputs.length; n++) inputs[n] = 0; }
       const wires = this.wires;
       for (let w = 0; w < wires.length; w++) {
         const wire = wires[w];
