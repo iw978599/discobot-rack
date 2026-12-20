@@ -15,5 +15,7 @@
 - **Never run Playwright on the owner's machine.** CI runs the browser tests. Locally run
   `npm run typecheck`, `npm test` and `npm run build`, and parse changed specs with
   `npx esbuild <spec> --log-level=error`.
+- Accounts are Discobot's: `src/account` is built to `docs/RACK_API.md` in that repository, which changes only together
+  with this one. The session in `discobot_session_v1` is the studio's too. What the server sends is checked like a file.
 - Never put a real name or email in a commit, code or docs. Stage files by name.
 - Sound cannot be checked by tests. Say "not verified by ear" until the owner has listened.
