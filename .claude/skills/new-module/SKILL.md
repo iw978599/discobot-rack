@@ -36,8 +36,11 @@ whether the rack is missing something that every module could use; if it is, add
   `does` says what a cable into it makes happen, in under 80 letters. No jargon that the sentence does not explain.
 - **The drawing** shows what the module is doing now, from `view`, in the colours in `draw.ts`. It is also the module's
   picture in the library, so it must look like something before it has run.
-- **A face** (`face` in the definition, helpers in `src/modules/faces.ts`) is a picture that says what the module does, in a
-  colour of its own, with each knob where the picture has it. `oscillator.ts`, `filter.ts`, `orbit.ts` and `envelope.ts`
+- **A plate** is the quick way to a face, and what most modules have: an entry in one of the files in `src/modules/plates/`
+  with a colour, art from `src/modules/motifs.ts`, a window, the knobs that get a jack (`turns`) and more outputs (`gives`,
+  in `src/modules/extras.ts`). The places are worked out, and `test/faces.test.ts` and `test/extras.test.ts` check it all.
+- **A face drawn by hand** (`face` in the definition, helpers in `src/modules/faces.ts`) is a picture that says what the
+  module does, in a colour of its own, with each knob where the picture has it. `oscillator.ts`, `filter.ts`, `orbit.ts` and `envelope.ts`
   show how. The part that moves is `live.draw`. `test/faces.test.ts` checks that nothing is on top of anything else; add
   the module to its list. Give it a jack for nearly everything it can do, and a test for each, since none is for show.
 - **Changing a module that is in use:** keep the ids of its knobs and jacks, and have new ones do nothing until they are

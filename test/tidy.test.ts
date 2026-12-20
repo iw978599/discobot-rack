@@ -36,15 +36,18 @@ test('a simple voice reads from left to right, on one row', () => {
   assert.ok(at('sequencer') >= 0);
 });
 
-for (const entry of SAMPLES) test(`${entry.name}: thrown about and tidied, nothing is lost, rows fit, and cables are far shorter`, () => {
+for (const entry of SAMPLES) test(`${entry.name}: thrown about and tidied, nothing is lost, rows fit, and cables are shorter and go forwards`, () => {
   const made = samplePatch(entry), mess = scrambled(made, 11), tidied = tidy(mess, ROOM);
   const sorted = (patch: Patch) => [...patch.modules].sort((a, b) => a.id.localeCompare(b.id)).map(({ row: _row, ...module }) => module);
   assert.deepEqual(sorted(tidied), sorted(made));
   assert.deepEqual(tidied.cables, mess.cables);
   for (const row of rows(tidied)) { assert.ok(row.length > 0, 'no row is left out'); assert.ok(row.length === 1 || widthOf(tidied, row) <= ROOM, `${widthOf(tidied, row)} wide`); }
-  const before = [1, 2, 3, 4, 5].reduce((sum, seed) => sum + cableLength(scrambled(made, seed)), 0) / 5;
-  // Reading from left to right comes first, so a rack of six, on two rows, has little to gain.
-  assert.ok(cableLength(tidied) < before * (made.modules.length > 6 ? 0.88 : 1.05), `${Math.round(cableLength(tidied))} from ${Math.round(before)}`);
+  // Over many, since a few can happen to be thrown into a good order.
+  const before = Array.from({ length: 40 }, (_, seed) => cableLength(scrambled(made, seed + 1))).reduce((sum, length) => sum + length) / 40;
+  const order = tidied.modules.map(module => module.id);
+  for (const { from, to } of tidied.cables) assert.ok(order.indexOf(from.module) <= order.indexOf(to.module), `${from.module} to ${to.module} goes backwards`);
+  // Reading from left to right comes first, so a rack of six, on two rows, has the least to gain.
+  assert.ok(cableLength(tidied) < before * (made.modules.length > 6 ? 0.88 : 0.95), `${Math.round(cableLength(tidied))} from ${Math.round(before)}`);
   // As good as the one laid out by hand, or near it.
   assert.ok(cableLength(tidied) < cableLength(made) * 1.25, `${Math.round(cableLength(tidied))}, by hand ${Math.round(cableLength(made))}`);
 });
