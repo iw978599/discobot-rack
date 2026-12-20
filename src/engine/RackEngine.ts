@@ -61,8 +61,9 @@ interface Out {
   // Where it keeps its Volume knob, or -1.
   volume: number;
   // How far Right has taken over from the copy of Left.
-  right: number;
-  left: Float64Array; rightOut: Float64Array;
+  share: number;
+  // What it sends on through the block.
+  left: Float64Array; right: Float64Array;
   // Where it goes: a lane's return, or null for the speakers.
   lane: LaneReturn | null;
 }
@@ -121,6 +122,7 @@ export class RackEngine {
   private readonly beats = new Float64Array(BLOCK);
   private readonly tempos = new Float64Array(BLOCK);
   private readonly moving = new Uint8Array(BLOCK);
+  private beatAfter = 0;
   private run: Run = 'stopped';
   private level = 0;
   private volume = 0;
@@ -220,7 +222,9 @@ export class RackEngine {
   private rewire(): void {
     for (const slot of this.slots) { slot.connected.fill(0); slot.wires = []; }
     for (const wire of this.wires) { wire.to.wires.push(wire); if (wire.target > 0) wire.to.connected[wire.input] = 1; }
-    for (const slot of this.slots) if (slot.processor.wired) slot.processor.wired(slot.connected, Uint8Array.from(slot.outputs, (_, n) => Number(this.wires.some(wire => wire.from === slot && wire.output === n))));
+    const plugged = new Map(this.slots.map(slot => [slot, new Uint8Array(slot.outputs.length)]));
+    for (const wire of this.wires) plugged.get(wire.from)![wire.output] = 1;
+    for (const slot of this.slots) slot.processor.wired?.(slot.connected, plugged.get(slot)!);
     this.order = ordered(this.slots);
     const isLane = (slot: Slot) => slot.def.type === 'discobot-lane';
     this.outs = this.slots.filter(slot => slot.def.type === 'output' || isLane(slot));
@@ -228,7 +232,7 @@ export class RackEngine {
     const before = this.returns;
     this.returns = [];
     for (const slot of this.outs) {
-      slot.out ??= { volume: slot.def.knobs.findIndex(knob => knob.id === 'volume'), right: -1, left: new Float64Array(BLOCK), rightOut: new Float64Array(BLOCK), lane: null };
+      slot.out ??= { volume: slot.def.knobs.findIndex(knob => knob.id === 'volume'), share: -1, left: new Float64Array(BLOCK), right: new Float64Array(BLOCK), lane: null };
       slot.out.lane = null;
       const source = isLane(slot) ? laneId(slot.targets[0]) : '';
       if (this.held[source] !== 'play' || Math.round(slot.targets[1]) !== 0) continue;
@@ -386,7 +390,6 @@ export class RackEngine {
   }
 
   // Works out where the beat is on each sample, and after the last.
-  private beatAfter = 0;
   private placeBeats(count: number, start: number): void {
     const { transport, beats, tempos, moving } = this, following = this.sync !== null && this.run === 'playing', step = transport.bpm / 60 / this.sampleRate;
     for (let n = 0; n < count; n++) {
@@ -410,9 +413,9 @@ export class RackEngine {
       }
       if (out) {
         const volume = out.volume < 0 ? 1 : knobs[out.volume], own = connected[1];
-        out.right = out.right < 0 ? own : own ? Math.min(1, out.right + fadeStep) : Math.max(0, out.right - fadeStep);
+        out.share = out.share < 0 ? own : own ? Math.min(1, out.share + fadeStep) : Math.max(0, out.share - fadeStep);
         out.left[n] = inputs[0] * volume;
-        out.rightOut[n] = (inputs[1] + inputs[0] * (1 - out.right)) * volume;
+        out.right[n] = (inputs[1] + inputs[0] * (1 - out.share)) * volume;
       }
       if (slot.gliding) this.glideKnobs(slot);
       processor.process(inputs, outputs, knobs, connected);
@@ -441,7 +444,7 @@ export class RackEngine {
       let l = 0, r = 0;
       for (let o = 0; o < outs.length; o++) {
         const out = outs[o].out!, { lane } = out;
-        if (lane) { lane.l += out.left[n]; lane.r += out.rightOut[n]; } else { l += out.left[n]; r += out.rightOut[n]; }
+        if (lane) { lane.l += out.left[n]; lane.r += out.right[n]; } else { l += out.left[n]; r += out.right[n]; }
       }
       this.level = Math.max(0, Math.min(1, this.level + levelStep));
       this.volume += (this.volumeTarget - this.volume) * this.glide;

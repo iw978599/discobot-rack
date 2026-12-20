@@ -1,11 +1,6 @@
 // Copied from Discobot (github.com/iw978599/discobot, GPL-3.0), engine/src/dsp.ts.
-export const finiteClamp = (value: number, min: number, max: number, fallback = min): number =>
+const finiteClamp = (value: number, min: number, max: number, fallback = min): number =>
   Number.isFinite(value) ? Math.max(min, Math.min(max, value)) : fallback;
-
-// A phase taken back into 0..1: the same number as phase % 1 for any phase that is not below
-// -1, bit for bit (taking a whole number off leaves a fraction that is exactly representable), but
-// without the remainder, which is slow and is asked for by every voice on every sample.
-export const wrap = (phase: number): number => (phase >= 1 ? phase - Math.floor(phase) : phase);
 
 // Fast stand-ins for the maths a voice asks for on every sample (asked for by the owner on
 // 2026-12-17, "we can afford a slight tweak to sounds"): tanh, tan, 2 ** x and sin were about two
@@ -78,22 +73,6 @@ export function lfoShape(type: string, phase: number): number {
   return fastSinTurns(phase);
 }
 
-const SEMITONES: Record<string, number> = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
-
-// A note's name ("C4", "F#3", "Bb2") as a MIDI key, 0 to 127, or null.
-export function noteNumber(note: unknown): number | null {
-  if (typeof note !== 'string') return null;
-  const match = /^([A-G])([#b]?)(-?\d+)$/.exec(note);
-  if (!match) return null;
-  const midi = (Number(match[3]) + 1) * 12 + SEMITONES[match[1]] + (match[2] === '#' ? 1 : match[2] === 'b' ? -1 : 0);
-  return midi >= 0 && midi <= 127 ? midi : null;
-}
-
-export function noteFrequency(note: unknown): number | null {
-  const midi = noteNumber(note);
-  return midi === null ? null : 440 * 2 ** ((midi - 69) / 12);
-}
-
 // Seeded noise, so the same arrangement always renders the same audio.
 export class Noise {
   private state: number;
@@ -106,11 +85,6 @@ export class Noise {
     this.state = x;
     return x / 2147483648 - 1;
   }
-}
-
-// Per-sample coefficient for a one-pole approach that covers `ratio` of the distance in `seconds`.
-export function approachCoefficient(seconds: number, sampleRate: number, timeConstants: number): number {
-  return 1 - Math.exp(-timeConstants / (Math.max(0.0005, seconds) * sampleRate));
 }
 
 export function svfCoefficient(cutoff: number, sampleRate: number): number {
@@ -185,72 +159,4 @@ export class Ladder {
     if (!Number.isFinite(this.s1 + this.s2 + this.s3 + this.s4)) { this.reset(); return 0; }
     return y4;
   }
-}
-
-// The ladder's feedback for a resonance set as a Q, the way the other filter takes it. A ladder's
-// peak stands (1 + k) / (4 - k) times over its passband for a feedback of k, and that is set
-// equal to the Q, so the same setting gives much the same peak on either filter: none at a
-// quarter, most of the way to ringing by ten, never quite all the way.
-export function ladderFeedback(q: number): number {
-  const wanted = Math.max(q, 0.1);
-  return finiteClamp((4 * wanted - 1) / (wanted + 1), 0, 3.95, 0);
-}
-
-export type EnvelopeStage = 'off' | 'attack' | 'decay' | 'sustain' | 'release';
-
-// Exponential ADSR: segments approach their target the way an analog envelope does.
-export class Adsr {
-  level = 0;
-  stage: EnvelopeStage = 'off';
-
-  gateOn(): void { this.stage = 'attack'; }
-  gateOff(): void { if (this.stage !== 'off') this.stage = 'release'; }
-  reset(): void { this.level = 0; this.stage = 'off'; }
-
-  tick(attack: number, decay: number, sustain: number, release: number): number {
-    if (this.stage === 'attack') {
-      this.level += (1.3 - this.level) * attack;
-      if (this.level >= 1) { this.level = 1; this.stage = 'decay'; }
-    } else if (this.stage === 'decay') {
-      this.level += (sustain - this.level) * decay;
-      if (Math.abs(this.level - sustain) < 0.0005) this.stage = 'sustain';
-    } else if (this.stage === 'sustain') {
-      this.level += (sustain - this.level) * decay;
-    } else if (this.stage === 'release') {
-      this.level -= this.level * release;
-      if (this.level < 0.001) { this.level = 0; this.stage = 'off'; }
-    }
-    return this.level;
-  }
-}
-
-// A low-pass that keeps the lower half of what a recording can hold: a windowed sinc, its taps
-// adding up to one. Used only by `halve`.
-const HALF_BAND = (() => {
-  const taps = new Float64Array(63), middle = (taps.length - 1) / 2;
-  let sum = 0;
-  for (let index = 0; index < taps.length; index += 1) {
-    const x = index - middle, phase = 2 * Math.PI * index / (taps.length - 1);
-    const sinc = x === 0 ? 0.42 : Math.sin(2 * Math.PI * 0.21 * x) / (Math.PI * x);
-    taps[index] = sinc * (0.42 - 0.5 * Math.cos(phase) + 0.08 * Math.cos(2 * phase));
-    sum += taps[index];
-  }
-  return taps.map(tap => tap / sum);
-})();
-
-// A recording at half its rate: everything above a quarter of the old rate is taken out first, so
-// nothing folds back, then every second sample is kept. Read at half the position, it is the same
-// sound with its top octave gone.
-export function halve(data: Float32Array): Float32Array {
-  const out = new Float32Array(Math.ceil(data.length / 2)), middle = (HALF_BAND.length - 1) / 2, last = data.length - 1;
-  for (let index = 0; index < out.length; index += 1) {
-    const centre = index * 2;
-    let sum = 0;
-    for (let tap = 0; tap < HALF_BAND.length; tap += 1) {
-      const at = centre + tap - middle;
-      sum += HALF_BAND[tap] * data[at < 0 ? 0 : at > last ? last : at];
-    }
-    out[index] = sum;
-  }
-  return out;
 }
