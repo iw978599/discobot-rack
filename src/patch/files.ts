@@ -39,10 +39,10 @@ export class PatchLibrary {
 }
 
 // Which kept patch each rack came from. It goes with the rack through its edits, and back with it through Undo.
-export class Homes {
-  private homes = new WeakMap<Patch, string | null>();
-  of(patch: Patch): string | null { return this.homes.get(patch) ?? null; }
-  set(patch: Patch, id: string | null): void { this.homes.set(patch, id); }
+export class Homes<Home = string> {
+  private homes = new WeakMap<Patch, Home | null>();
+  of(patch: Patch): Home | null { return this.homes.get(patch) ?? null; }
+  set(patch: Patch, home: Home | null): void { this.homes.set(patch, home); }
   follow(before: Patch, after: Patch): void { if (!this.homes.has(after)) this.homes.set(after, this.of(before)); }
 }
 

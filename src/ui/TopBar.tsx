@@ -1,6 +1,8 @@
 import { useRef, useState } from 'react';
 import type { KnobDef } from '../engine/types.ts';
 import { TEMPO_MAX, TEMPO_MIN, clearCables, setTempo, setVolume } from '../patch/ops.ts';
+import { account, useUser } from '../account/start.ts';
+import { AccountDialog } from './AccountDialog.tsx';
 import { showGuide } from './guide.ts';
 import { useLink } from '../guest/start.ts';
 import { RecordingLight } from './ExportDialog.tsx';
@@ -47,7 +49,7 @@ function Tempo({ value }: { value: number }) {
 }
 
 export function TopBar({ adding, onAdd }: { adding: boolean; onAdd: () => void }) {
-  const { patch, canUndo, canRedo } = usePatchStore(), { run } = useSound(), playing = run === 'playing', narrow = useNarrow(), link = useLink();
+  const { patch, canUndo, canRedo } = usePatchStore(), { run } = useSound(), playing = run === 'playing', narrow = useNarrow(), link = useLink(), user = useUser(), [signing, setSigning] = useState(false);
   // Notes played by hand sound without Play, and must be able to be stopped.
   const stops = playing || (narrow && run === 'live');
   const clear = () => store.edit(clearCables), noCables = patch.cables.length === 0;
@@ -66,7 +68,7 @@ export function TopBar({ adding, onAdd }: { adding: boolean; onAdd: () => void }
       {narrow ? (
         <PatchMenu label="More" before={shut => {
           const item = (words: string, pick: () => void, disabled: boolean) => <MenuItem disabled={disabled} onPick={() => { shut(); pick(); }}>{words}</MenuItem>;
-          return <>{item('Undo', store.undo, !canUndo)}{item('Redo', store.redo, !canRedo)}{item('Clear cables', clear, noCables)}{item('Help', () => showGuide('help'), false)}</>;
+          return <>{item('Undo', store.undo, !canUndo)}{item('Redo', store.redo, !canRedo)}{item('Clear cables', clear, noCables)}{item('Help', () => showGuide('help'), false)}{account.enabled && item(user ? 'Account' : 'Sign in', () => setSigning(true), false)}</>;
         }} after={<div className="menu-volume"><span>Volume</span>{volume}</div>} />
       ) : <>
         <button type="button" onClick={clear} disabled={noCables}>Clear cables</button>
@@ -74,9 +76,11 @@ export function TopBar({ adding, onAdd }: { adding: boolean; onAdd: () => void }
         <button type="button" onClick={store.redo} disabled={!canRedo}>Redo</button>
         <PatchMenu label="Patch" />
         <button type="button" className="help-button" onClick={() => showGuide('help')}>Help</button>
+        {account.enabled && <button type="button" className={user ? 'account-button username' : 'account-button'} aria-label={user ? `Account: ${user.username}` : undefined} onClick={() => setSigning(true)}>{user ? user.username : 'Sign in'}</button>}
         <Knob def={VOLUME} module="Rack" value={patch.volume} onChange={turnVolume} />
       </>}
       <LoadMeter />
+      {signing && <AccountDialog onClose={() => setSigning(false)} />}
     </header>
   );
 }

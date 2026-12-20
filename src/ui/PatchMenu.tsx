@@ -3,12 +3,15 @@ import { fileName, readText } from '../patch/files.ts';
 import { openingPatch } from '../patch/opening.ts';
 import { setName } from '../patch/ops.ts';
 import type { Patch } from '../patch/types.ts';
+import { cloud, said, useUser } from '../account/start.ts';
+import type { CloudHome } from '../account/racks.ts';
 import { useLink } from '../guest/start.ts';
 import { Dialog } from './Dialog.tsx';
 import { ExportDialog } from './ExportDialog.tsx';
 import { download } from './download.ts';
 import { showGuide } from './guide.ts';
 import { Menu, MenuItem } from './Menu.tsx';
+import { OpenDialog } from './OpenDialog.tsx';
 import { library } from './start.ts';
 import { store, usePatchStore } from './store.ts';
 
@@ -18,6 +21,22 @@ function save() {
   const { patch } = store, id = library.save(patch);
   if (id) store.homes.set(patch, id);
   store.say(id ? `Saved ${patch.name}.` : NOT_SAVED);
+}
+
+const accountHome = (patch: Patch): CloudHome | null => { const home = store.homes.of(patch); return typeof home === 'object' ? home : null; };
+const browserHome = (patch: Patch): string | null => { const home = store.homes.of(patch); return typeof home === 'string' ? home : null; };
+
+interface Overtaken { patch: Patch; home: CloudHome; revision: number }
+// What was found in the way, when the rack in the account is newer than the one this came from.
+async function saveToAccount(home: CloudHome, over?: number): Promise<Overtaken | null> {
+  const { patch } = store;
+  store.homes.set(patch, home);
+  try {
+    const saved = await cloud.save(patch, home, over);
+    if (saved.kind === 'changed') return { patch, home, revision: saved.revision };
+    store.say(`Saved ${patch.name} to your account.`);
+  } catch (error) { store.say(said(error)); }
+  return null;
 }
 
 const exportFile = (patch: Patch) => download(fileName(patch.name), JSON.stringify(patch, null, 1), 'application/json');
@@ -30,6 +49,8 @@ async function importFile(file: File) {
 // `before` and `after` are what else the menu holds where the bar has no room for it.
 export function PatchMenu({ label, before, after }: { label: string; before?: (shut: () => void) => ReactNode; after?: ReactNode }) {
   const { patch } = usePatchStore(), file = useRef<HTMLInputElement>(null), [open, setOpen] = useState<'save' | 'open' | 'audio' | null>(null), [name, setNewName] = useState('');
+  const user = useUser(), [toAccount, setToAccount] = useState(true), [overtaken, setOvertaken] = useState<Overtaken | null>(null);
+  const send = (home: CloudHome, over?: number) => { void saveToAccount(home, over).then(setOvertaken); };
   const [kept, setKept] = useState(() => library.list()), close = () => setOpen(null), { linked } = useLink();
   const nameIt = () => { setKept(library.list()); setNewName(patch.name); setOpen('save'); };
   return (
@@ -42,8 +63,8 @@ export function PatchMenu({ label, before, after }: { label: string; before?: (s
             {item('New rack', () => store.replace(openingPatch()))}
             {item('Empty rack', () => store.replace({ ...patch, name: 'My rack', modules: [], cables: [] }))}
             {item('Sample patches', () => showGuide('samples'))}
-            {item('Open', () => { setKept(library.list()); setOpen('open'); })}
-            {item('Save', () => { if (library.hasHome(patch, store.homes.of(patch))) save(); else nameIt(); })}
+            {item('Open', () => setOpen('open'))}
+            {item('Save', () => { const home = accountHome(patch); if (home && cloud.hasHome(home)) send(home); else if (library.hasHome(patch, browserHome(patch))) save(); else nameIt(); })}
             {item('Save as', nameIt)}
             {/* In Discobot the rack is part of the song, which Discobot exports. */}
             {!linked && item('Export audio', () => setOpen('audio'))}
@@ -60,25 +81,20 @@ export function PatchMenu({ label, before, after }: { label: string; before?: (s
       }} />
       {open === 'audio' && <ExportDialog onClose={close} />}
       {open === 'save' && <Dialog title="Save as" onClose={close}>
-        <form onSubmit={event => { event.preventDefault(); store.edit(now => setName(now, name)); save(); close(); }}>
+        <form onSubmit={event => { event.preventDefault(); store.edit(now => setName(now, name)); if (user && toAccount) { const home = accountHome(store.patch); send(home && cloud.isHome(home) && !cloud.hasHome(home) ? home : cloud.fresh()); } else save(); close(); }}>
           <label>Name<input autoFocus maxLength={60} value={name} onChange={event => setNewName(event.target.value)} onFocus={event => event.target.select()} /></label>
-          {kept.some(entry => entry.name === name.trim()) && <p>This replaces the patch already saved as {name.trim()}.</p>}
+          {user && <label className="tick"><input type="checkbox" checked={toAccount} onChange={event => setToAccount(event.target.checked)} />Keep it in my Discobot account</label>}
+          {!(user && toAccount) && kept.some(entry => entry.name === name.trim()) && <p>This replaces the patch already saved as {name.trim()}.</p>}
           <div className="dialog-buttons"><button type="button" onClick={close}>Cancel</button><button type="submit" className="main">Save</button></div>
         </form>
       </Dialog>}
-      {open === 'open' && <Dialog title="Open a patch" onClose={close}>
-        {kept.length === 0 ? <p>Nothing is saved yet. Use Save to keep this rack under a name.</p> : <ul>
-          {kept.map(entry => (
-            <li key={entry.id}>
-              <button type="button" className="kept" onClick={() => {
-                const read = library.open(entry.id);
-                if (read.ok) store.replace(read.patch, entry.id); else store.say(read.reason);
-                close();
-              }}>{entry.name}</button>
-              <button type="button" aria-label={`Delete ${entry.name}`} onClick={() => { library.remove(entry.id); setKept(library.list()); }}>Delete</button>
-            </li>
-          ))}
-        </ul>}
+      {open === 'open' && <OpenDialog onClose={close} />}
+      {overtaken && <Dialog title="Changed somewhere else" onClose={() => setOvertaken(null)}>
+        <p>{overtaken.patch.name} was changed or deleted in your account after you opened it here. Nothing has been replaced.</p>
+        <div className="dialog-buttons">
+          <button type="button" onClick={() => { const { home, revision } = overtaken; setOvertaken(null); send(home, revision); }}>Replace it with mine</button>
+          <button type="button" className="main" onClick={() => { setOvertaken(null); if (user) send(cloud.fresh()); }}>Save mine as a copy</button>
+        </div>
       </Dialog>}
     </>
   );

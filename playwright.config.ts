@@ -17,5 +17,7 @@ export default defineConfig({
   webServer: {
     command: `npm run build && npm run preview -- --host 127.0.0.1 --port ${port} --strictPort`,
     url: `http://127.0.0.1:${port}/discobot-rack/`, reuseExistingServer: false, timeout: 120_000,
+    // Nothing is there: account.spec.ts answers for it.
+    env: { VITE_API_URL: 'http://127.0.0.1:8787' },
   },
 });

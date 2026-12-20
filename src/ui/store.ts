@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react';
 import { AudioHost } from '../audio/AudioHost.ts';
+import type { CloudHome } from '../account/racks.ts';
 import { Homes } from '../patch/files.ts';
 import { History } from '../patch/history.ts';
 import { library, opening } from './start.ts';
@@ -15,7 +16,8 @@ class RackStore {
   private keeping = true;
   private unsaved: ReturnType<typeof setTimeout> | undefined;
   readonly host: AudioHost;
-  readonly homes = new Homes();
+  // A patch kept in this browser, by its id, or one in an account.
+  readonly homes = new Homes<string | CloudHome>();
   // In Discobot the rack is kept with its project, and nothing is kept here.
   guest = false;
 
@@ -66,7 +68,7 @@ class RackStore {
   // The rack as Discobot has it for a scene. It is not an edit: Undo stays within a scene.
   load = (patch: Patch) => { const before = this.patch; this.history = new History(patch); this.changed(before); };
   // Another rack in place of this one, from the kept patch `home` if it came from one.
-  replace = (patch: Patch, home: string | null = null) => { this.homes.set(patch, home); this.edit(() => patch); };
+  replace = (patch: Patch, home: string | CloudHome | null = null) => { this.homes.set(patch, home); this.edit(() => patch); };
   undo = () => { const before = this.patch; this.history.undo(); this.changed(before); };
   redo = () => { const before = this.patch; this.history.redo(); this.changed(before); };
   subscribe = (listener: () => void) => { this.listeners.add(listener); return () => { this.listeners.delete(listener); }; };

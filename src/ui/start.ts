@@ -2,7 +2,7 @@ import { PatchLibrary, type Shelf } from '../patch/files.ts';
 import { openingPatch } from '../patch/opening.ts';
 
 // A browser with storage turned off throws at the very mention of it.
-function shelf(): Shelf {
+export function shelf(): Shelf {
   try { return window.localStorage; } catch {
     const no = () => { throw new Error('This browser keeps nothing.'); };
     return { getItem: no, setItem: no, removeItem: no };
