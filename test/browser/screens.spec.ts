@@ -34,11 +34,10 @@ test('a note to self is written in, without playing the rack, and is kept', asyn
   await expect(page.getByRole('textbox', { name: 'Note to self' })).toHaveValue('turn this up slowly');
 });
 
-test('a Formula is chosen, written and put right, and is kept', async ({ page }, info) => {
+test('a Formula is chosen, written and put right, and is kept', async ({ page }) => {
   const formula = await add(page, 'formula'), box = formula.getByRole('textbox', { name: 'Formula', exact: true }), said = formula.getByRole('status');
   await formula.getByRole('combobox', { name: 'Formulas to start from' }).selectOption('Bell');
   await expect(box).toHaveValue(/decay\(3\)/);
-  await formula.screenshot({ path: info.outputPath(`${info.project.name}-formula.png`) });
   await box.fill('tone = saw(f)\nlow(tone, 900');
   await expect(said).toHaveText('Line 2: A ")" is missing at the end.');
   await box.press('End'); await page.keyboard.type(')');

@@ -4,7 +4,7 @@ import type { Plate } from '../plates.ts';
 export const VOICES: Record<string, Plate> = {
   // Squared paper.
   formula: {
-    ground: '#dfe8d8', ink: '#1d3326', art: [grid('#5f8f78', 16, 0.4), floor('#b9cdb4')],
+    ground: '#dfe8d8', ink: '#1d3326', art: [grid('#5f8f78', 16, 0.4), floor('#b9cdb4')], layout: 'under',
     gives: [['follow', 'left'], ['loud', 'left']],
   },
   'super-saw': {
