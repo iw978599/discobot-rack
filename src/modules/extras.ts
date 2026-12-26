@@ -134,6 +134,7 @@ export function enrich(def: ModuleDef, { turns = [], gives = [] }: Extras): Modu
       if (inner.setData) run.setData = data => inner.setData!(data);
       if (inner.message) run.message = message => inner.message!(message);
       if (inner.view) run.view = target => inner.view!(target);
+      if (inner.sent) run.sent = inner.sent;
       return run;
     },
   };

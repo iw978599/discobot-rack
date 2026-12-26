@@ -107,6 +107,7 @@ export class RackEngine {
   private fronts = new Map<string, Front>();
   private wires: Wire[] = [];
   private outs: Slot[] = [];
+  private senders: Slot[] = [];
   // The sample the next one to be made is, on the clock events and syncs are given in.
   frame = 0;
   // The lanes the rack plays, filled by `process`.
@@ -226,6 +227,7 @@ export class RackEngine {
     for (const wire of this.wires) plugged.get(wire.from)![wire.output] = 1;
     for (const slot of this.slots) slot.processor.wired?.(slot.connected, plugged.get(slot)!);
     this.order = ordered(this.slots);
+    this.senders = this.slots.filter(slot => slot.processor.sent && !slot.removed);
     const isLane = (slot: Slot) => slot.def.type === 'discobot-lane';
     this.outs = this.slots.filter(slot => slot.def.type === 'output' || isLane(slot));
     // A lane given to the rack to play has its sound sent back to it. Any other's is heard with the rest.
@@ -313,6 +315,15 @@ export class RackEngine {
 
   message(moduleId: string, message: unknown): void {
     this.slots.find(slot => slot.id === moduleId && !slot.removed)?.processor.message?.(message);
+  }
+
+  // Hands over what the block just made has for things outside the rack. `at` is which of its samples.
+  collect(take: (module: string, at: number, bytes: number[]) => void): void {
+    for (const { id, processor } of this.senders) {
+      const sent = processor.sent!;
+      for (let n = 0; n < sent.count; n++) take(id, sent.at[n], [sent.bytes[n * 3], sent.bytes[n * 3 + 1], sent.bytes[n * 3 + 2]]);
+      sent.count = sent.now = 0;
+    }
   }
 
   view(moduleId: string, target: Float32Array): number {

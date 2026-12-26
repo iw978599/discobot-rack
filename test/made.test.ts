@@ -107,7 +107,7 @@ test('with nothing plugged in from outside, what it gives out is still on the fr
 });
 
 test('some things stay outside', () => {
-  for (const type of ['output', 'discobot-lane', 'discobot-drums', 'keyboard', 'midi-in', 'note', 'made', 'nothing-we-have']) assert.equal(canGoInside({ id: 'x', type, row: 0, knobs: {} }), false, type);
+  for (const type of ['output', 'discobot-lane', 'discobot-drums', 'keyboard', 'midi-in', 'midi-out', 'note', 'made', 'nothing-we-have']) assert.equal(canGoInside({ id: 'x', type, row: 0, knobs: {} }), false, type);
   assert.equal(canGoInside({ id: 'x', type: 'filter', row: 0, knobs: {} }), true);
   assert.equal(pack(openingPatch(), ['m5', 'm6'], suggestFace(openingPatch(), ['m5', 'm6'])).id, '');
   assert.equal(pack(openingPatch(), [], suggestFace(openingPatch(), [])).id, '');

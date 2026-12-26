@@ -1,5 +1,6 @@
 import type { RackEngine, Run, Sync, TimedEvent } from '../engine/RackEngine.ts';
 import type { Block } from './collect.ts';
+import type { MidiSent } from './midiSend.ts';
 import type { Facts } from '../modules/describe.ts';
 import { givePort } from '../modules/port.ts';
 import type { Patch } from '../patch/types.ts';
@@ -27,6 +28,7 @@ export type FromWorklet =
   | { type: 'views'; views: Record<string, Float32Array>; levels: Record<string, Float32Array>; cable: CableView | null }
   | { type: 'load'; load: number }
   | { type: 'block'; block: Block }
+  | { type: 'midi'; sent: MidiSent[] }
   // `end` is the last of a recording.
   | { type: 'recorded'; block: Block | null; end: boolean };
 

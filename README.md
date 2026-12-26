@@ -11,6 +11,7 @@ see what it does. Add module has the rest, more than sixty in all, found by name
   and read what is going through it, and double-click it to unplug it.
 - **Knobs:** drag, scroll, use the arrow keys, or type a value. The middle mouse button puts one back.
 - **Playing:** add a Keyboard, and use A to K on the computer keyboard, with Z and X for the octave.
+- **MIDI Out:** plays a real synth, or another program such as VCV Rack through a virtual MIDI cable, from any Pitch and Gate.
 - **Tidy up**, in the Patch menu, puts a muddled rack in order: each voice together, read from left to right, and the
   Output last. In a busy rack, pointing at a module fades the cables that are not its own.
 - **Your own modules:** Make a module, in the Patch menu, turns several modules into one, with the knobs and jacks you

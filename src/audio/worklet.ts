@@ -2,6 +2,7 @@
 import { RackEngine } from '../engine/RackEngine.ts';
 import { MODULES } from '../modules/index.ts';
 import { Collector, type Block } from './collect.ts';
+import type { MidiSent } from './midiSend.ts';
 import { handle, readViews, type FromWorklet, type Receiver, type ToWorklet } from './messages.ts';
 
 declare const sampleRate: number;
@@ -19,6 +20,8 @@ class RackProcessor extends AudioWorkletProcessor {
   private sinceViews = 0;
   private sinceLoad = 0;
   private spent = 0;
+  private midi: MidiSent[] = [];
+  private readonly takeMidi = (module: string, at: number, bytes: number[]) => { this.midi.push({ module, frame: currentFrame + at, bytes }); };
 
   constructor() {
     super();
@@ -34,6 +37,8 @@ class RackProcessor extends AudioWorkletProcessor {
     const { engine } = this.receiver, other = right ?? new Float32Array(left.length);
     engine.frame = currentFrame;
     engine.process(left, other);
+    engine.collect(this.takeMidi);
+    if (this.midi.length) { this.port.postMessage({ type: 'midi', sent: this.midi } satisfies FromWorklet); this.midi = []; }
     if (this.receiver.streaming) {
       const block = this.collector.push(currentFrame, left, other, engine.returns);
       if (block) this.port.postMessage({ type: 'block', block } satisfies FromWorklet, block.sounds.flatMap(sound => [sound.left.buffer, sound.right.buffer]));
