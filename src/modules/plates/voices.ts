@@ -7,6 +7,11 @@ export const VOICES: Record<string, Plate> = {
     ground: '#dfe8d8', ink: '#1d3326', art: [grid('#5f8f78', 16, 0.4), floor('#b9cdb4')], layout: 'under',
     gives: [['follow', 'left'], ['loud', 'left']],
   },
+  // Warm, and open wide.
+  singer: {
+    ground: '#ffc23c', ink: '#4a0c24', art: [ripples('#ff6b5e', 0.5, 120, 18, 14, 0.5), floor('#e08a1e')], layout: 'under',
+    turns: ['size', 'effort', 'breath'], gives: [['follow', 'out'], ['loud', 'out']],
+  },
   'super-saw': {
     ground: '#d62839', ink: '#fff0e8', art: [peaks(['#e8505b', '#b91f32', '#93152a'], 60, 46, 46), floor('#6e0f20')],
     turns: ['octave', 'crowd'],

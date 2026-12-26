@@ -328,6 +328,8 @@ dialog .tick input { display: inline-block; width: 18px; height: 18px; margin: 0
 .grid button:focus-visible { outline-offset: -2px; }
 .note-box { position: absolute; inset: 0; width: 100%; height: 100%; padding: 10px; resize: none; background: none; border: 0; color: var(--value); font: 400 var(--type-body) / 1.45 var(--sentence-font); letter-spacing: 0; text-transform: none; }
 .note-box:focus-visible { outline-offset: -2px; }
+.singer-box { position: absolute; inset: 0 0 46%; width: 100%; padding: 7px 10px 0; resize: none; background: none; border: 0; color: var(--value); font: 400 14px/1.35 var(--sentence-font); letter-spacing: 0; text-transform: none; }
+.singer-box:focus-visible { outline-offset: -2px; }
 .formula-box { position: absolute; inset: 0; display: flex; flex-direction: column; }
 .formula-box textarea { flex: 1; min-height: 0; width: 100%; padding: 8px 10px 0; resize: none; background: none; border: 0; color: var(--value); font: 400 14px/1.4 var(--led-font, monospace); letter-spacing: 0; text-transform: none; }
 .formula-box textarea:focus-visible { outline-offset: -2px; }

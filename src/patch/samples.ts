@@ -432,6 +432,32 @@ const WRITTEN: Sample[] = [
       },
     ],
   },
+  {
+    id: 'tin-throat', name: 'Tin throat', tempo: 84,
+    about: 'Two throats sing a line of words. Shows the Singer, and why twelve syllables over eight notes stay interesting.',
+    steps: [
+      {
+        title: 'A throat with nothing to say', why: 'The Singer sings one syllable for each gate, at the note it is given. The Sequencer gives it both.',
+        actions: [add('seq', 'sequencer'), notes('seq', [0, 3, 7, 5, 3, 7, 10, 2]), add('one', 'singer', 0, 'Tin'), turn('seq.length', 70), plug('seq.pitch', 'one.pitch'), plug('seq.gate', 'one.gate'), add('out', 'output', 1), plug('one.out', 'out.left')],
+      },
+      {
+        title: 'Give it words', why: 'There are eight notes and twelve syllables, so each time round the tune the words fall on different notes. They come back together after three times round.',
+        actions: [write('one', 'I am a tin throat singing under silver rain')],
+      },
+      {
+        title: 'Make room for company', why: 'An Output takes one cable a side, so two singers need a Mixer to meet in. The first moves over to it now.',
+        actions: [add('mix', 'mixer', 1), plug('one.out', 'mix.in1'), plug('mix.out', 'out.left')],
+      },
+      {
+        title: 'Somebody bigger', why: 'A longer throat rings lower, whatever note it sings. The second Singer has the longest there is, and takes the same tune an octave down.',
+        actions: [add('two', 'singer', 1, 'Barrel'), write('two', 'I am a tin throat singing under silver rain'), turn('two.size', 47), plug('seq.down', 'two.pitch'), plug('seq.gate', 'two.gate'), plug('two.out', 'mix.in2'), turn('mix.level2', 0.6)],
+      },
+      {
+        title: 'Somewhere to stand', why: 'Nobody sings in an empty box. A Reverb puts both of them in one room.',
+        actions: [add('room', 'reverb', 1), turn('room.size', 0.6), turn('room.mix', 0.35), plug('mix.out', 'room.in'), plug('room.left', 'out.left'), plug('room.right', 'out.right')],
+      },
+    ],
+  },
 ];
 
 // Their rows are written for modules as wide as they once were.

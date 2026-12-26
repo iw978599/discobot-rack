@@ -24,7 +24,7 @@ const kept = async (what) => (await caches.open(CACHE)).match(what, { ignoreSear
 // The code of the larger modules is only fetched when one is first used, and is kept from then on.
 const fetched = async (request) => {
   const response = await fetch(request);
-  if (response.ok && request.url.endsWith('.wasm')) await (await caches.open(CACHE)).put(request.url, response.clone());
+  if (response.ok && /\.(wasm|txt)$/.test(request.url)) await (await caches.open(CACHE)).put(request.url, response.clone());
   return response;
 };
 

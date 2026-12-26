@@ -6,7 +6,7 @@ import { keyAt } from '../modules/keyboard.ts';
 import { setData } from '../patch/ops.ts';
 import type { PatchModule } from '../patch/types.ts';
 import { addScreen, wake } from './drawLoop.ts';
-import { FormulaBox, Grid, MidiBox, MidiOutBox, NoteBox } from './overlays.tsx';
+import { FormulaBox, Grid, MidiBox, MidiOutBox, NoteBox, SingerBox } from './overlays.tsx';
 import { lift, press, useHeldCount } from './playing.ts';
 import { store } from './store.ts';
 
@@ -27,6 +27,7 @@ export function Screen({ def, module }: { def: ModuleDef; module: PatchModule })
       {def.type === 'midi-out' && <MidiOutBox />}
       {def.type === 'note' && <NoteBox module={module} />}
       {def.type === 'formula' && <FormulaBox module={module} />}
+      {def.type === 'singer' && <SingerBox module={module} />}
     </div>
   );
 }

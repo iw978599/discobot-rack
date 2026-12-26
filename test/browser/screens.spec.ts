@@ -47,6 +47,15 @@ test('a Formula is chosen, written and put right, and is kept', async ({ page })
   await expect(page.getByRole('textbox', { name: 'Formula', exact: true })).toHaveValue('tone = saw(f)\nlow(tone, 900)');
 });
 
+test('a Singer is given words, says them as the dictionary does, and keeps them', async ({ page }) => {
+  const singer = await add(page, 'singer'), box = singer.getByRole('textbox', { name: 'Words to sing' });
+  await box.fill('machine dreaming');
+  // The dictionary is fetched when it is first needed, and only then.
+  await expect.poll(() => page.evaluate(() => localStorage.getItem('discobot-rack:current') ?? '')).toContain('M.AX SH.IY.N D.R.IY M.IH.NG');
+  await page.reload();
+  await expect(page.getByRole('textbox', { name: 'Words to sing' })).toHaveValue('machine dreaming');
+});
+
 test('MIDI Out sends the tune to what is chosen, ends its notes at Stop, and remembers', async ({ page }) => {
   await page.addInitScript(() => {
     const sent: number[][] = []; Object.assign(window, { sent });
