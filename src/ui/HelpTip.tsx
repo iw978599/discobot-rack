@@ -81,7 +81,7 @@ export function About({ def, onClose }: { def: ModuleDef; onClose: () => void })
     window.addEventListener('keydown', key);
     return () => { window.removeEventListener('pointerdown', away); window.removeEventListener('keydown', key); };
   }, [onClose]);
-  const parts = [{ title: 'Knobs', list: def.knobs }, { title: 'Inputs', list: def.inputs }, { title: 'Outputs', list: def.outputs }];
+  const parts = [{ title: 'Knobs', list: def.knobs }, { title: 'Inputs', list: def.inputs }, { title: 'Outputs', list: def.outputs }, { title: 'What you can write', list: def.words ?? [] }];
   return (
     <div ref={box} className="tip about" role="dialog" aria-label={def.name} tabIndex={-1}>
       <strong>{def.name}</strong>

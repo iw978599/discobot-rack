@@ -58,6 +58,8 @@ export interface ModuleDef {
   type: string; name: string; job: Job; width: number;
   face?: Face;
   help: string; tryThis: string; credit?: string;
+  // What can be written in it, for one that is written in. Its question mark lists them.
+  words?: Array<{ id: string; label: string; help: string }>;
   // The compiled code it runs, if it is someone else's (modules/port.ts).
   port?: string;
   knobs: KnobDef[]; inputs: JackDef[]; outputs: JackDef[];

@@ -34,6 +34,20 @@ test('a note to self is written in, without playing the rack, and is kept', asyn
   await expect(page.getByRole('textbox', { name: 'Note to self' })).toHaveValue('turn this up slowly');
 });
 
+test('a Formula is chosen, written and put right, and is kept', async ({ page }, info) => {
+  const formula = await add(page, 'formula'), box = formula.getByRole('textbox', { name: 'Formula', exact: true }), said = formula.getByRole('status');
+  await formula.getByRole('combobox', { name: 'Formulas to start from' }).selectOption('Bell');
+  await expect(box).toHaveValue(/decay\(3\)/);
+  await formula.screenshot({ path: info.outputPath(`${info.project.name}-formula.png`) });
+  await box.fill('tone = saw(f)\nlow(tone, 900');
+  await expect(said).toHaveText('Line 2: A ")" is missing at the end.');
+  await box.press('End'); await page.keyboard.type(')');
+  await expect(said).toHaveText('');
+  await expect(formula.getByRole('combobox', { name: 'Formulas to start from' })).toHaveValue('-1');
+  await page.reload();
+  await expect(page.getByRole('textbox', { name: 'Formula', exact: true })).toHaveValue('tone = saw(f)\nlow(tone, 900)');
+});
+
 test('MIDI In asks before it listens', async ({ page }) => {
   const midi = await add(page, 'midi-in');
   await expect(midi.getByRole('button', { name: 'Connect' })).toBeVisible();
