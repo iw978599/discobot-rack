@@ -40,7 +40,7 @@ function targetOf(action: Action | undefined, names: Map<string, string>, held: 
   if (!action) return null;
   if (action.kind === 'add') return document.querySelector(`.add-item[data-type="${action.type}"]`) ?? document.querySelector('.add-button');
   if (action.kind === 'turn') return panelOf(names.get(action.name))?.querySelector(`[data-help="knob:${action.knob}"]`) ?? null;
-  if (action.kind === 'notes') return panelOf(names.get(action.name))?.querySelector('.screen') ?? null;
+  if (action.kind === 'notes' || action.kind === 'write') return panelOf(names.get(action.name))?.querySelector('.screen') ?? null;
   const from: JackEnd = { module: names.get(action.from[0]) ?? '', direction: 'out', jack: action.from[1] }, to: JackEnd = { module: names.get(action.to[0]) ?? '', direction: 'in', jack: action.to[1] };
   // With the cable in hand by its first end, the other end is what is wanted.
   return jackOf(held && jackKey(held) === jackKey(from) ? to : from);

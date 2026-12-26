@@ -1,4 +1,4 @@
-import { add, fitRows, notes, plug, turn, type Sample } from './build.ts';
+import { add, fitRows, notes, plug, turn, write, type Sample } from './build.ts';
 
 // The sample patches, from the simplest. Each is here for an idea the others do not show, and its
 // steps are its tutorial (build.ts).
@@ -403,6 +403,32 @@ const WRITTEN: Sample[] = [
       {
         title: 'Insert coin', why: 'A Delay in time with the tempo fills the gaps with echoes, so it all seems to go faster without a single new note. Turn it up for the last level.',
         actions: [turn('mix.level1', 0.5), add('echo', 'delay', 2), turn('echo.mix', 0.25), plug('mix.out', 'echo.in'), plug('echo.out', 'out.left')],
+      },
+    ],
+  },
+  {
+    id: 'by-hand', name: 'Written by hand', tempo: 104,
+    about: 'A whole synth voice in four lines of writing. Shows the Formula, where a sound is a sum.',
+    steps: [
+      {
+        title: 'Six letters and two brackets', why: 'In a Formula, f is the note that is played, and sin makes a pure tone of it. That is a complete sound. The Sequencer gives it a tune.',
+        actions: [add('seq', 'sequencer'), notes('seq', [0, 7, 3, 10, 12, 10, 3, 7]), add('voice', 'formula', 0, 'Voice'), write('voice', 'sin(f)'), add('out', 'output'), plug('seq.pitch', 'voice.pitch'), plug('seq.gate', 'voice.gate'), plug('voice.left', 'out.left')],
+      },
+      {
+        title: 'Times something that fades', why: 'To make a sound quieter is to multiply it by less. decay(0.4) falls from 1 to nothing in 0.4 seconds each time a note begins, so now there are separate notes. saw is a brighter tone.',
+        actions: [write('voice', 'saw(f) * decay(0.4)')],
+      },
+      {
+        title: 'Give things names', why: 'A line such as body = makes something to use further down. Here it is two tones, one of them a hair sharp, and low takes away what is above 900. Try other numbers.',
+        actions: [write('voice', 'body = saw(f) + saw(f * 1.007)\nlow(body / 2, 900) * decay(0.5)')],
+      },
+      {
+        title: 'Leave a number to a knob', why: 'x is the knob called X, so you can play this one by hand. sin(0.1) is a tone far too slow to hear, going round once in ten seconds, which makes a fine slow sway.',
+        actions: [write('voice', 'body = saw(f) + saw(f * 1.007)\nsway = 0.6 + 0.4 * sin(0.1)\nlow(body / 2, 200 + 6000 * x * sway * decay(0.3), z)\n  * decay(0.5)'), turn('voice.x', 0.75)],
+      },
+      {
+        title: 'An effect is a sum too', why: 'a is whatever is plugged into A. Adding the same sound from a moment ago makes an echo, and different moments for left and right make it wide.',
+        actions: [add('echo', 'formula', 0, 'Echo'), write('echo', 'left = a + delay(a, 0.43) / 2\nright = a + delay(a, 0.29) / 2'), plug('voice.left', 'echo.a'), plug('echo.left', 'out.left'), plug('echo.right', 'out.right')],
       },
     ],
   },

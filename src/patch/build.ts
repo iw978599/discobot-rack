@@ -12,7 +12,9 @@ export type Action =
   | { kind: 'plug'; from: [name: string, jack: string]; to: [name: string, jack: string] }
   | { kind: 'turn'; name: string; knob: string; value: number }
   // A sequencer's notes, in semitones from C4; null is a silent step.
-  | { kind: 'notes'; name: string; notes: Array<number | null> };
+  | { kind: 'notes'; name: string; notes: Array<number | null> }
+  // What is written in a Formula.
+  | { kind: 'write'; name: string; text: string };
 export interface BuildStep { title: string; why: string; actions: Action[] }
 export interface Sample { id: string; name: string; about: string; tempo: number; steps: BuildStep[] }
 
@@ -21,6 +23,7 @@ export const add = (name: string, type: string, row = 0, called?: string): Actio
 export const plug = (from: string, to: string): Action => ({ kind: 'plug', from: jackOf(from), to: jackOf(to) });
 export const turn = (knob: string, value: number): Action => { const [name, id] = jackOf(knob); return { kind: 'turn', name, knob: id, value }; };
 export const notes = (name: string, list: Array<number | null>): Action => ({ kind: 'notes', name, notes: list });
+export const write = (name: string, text: string): Action => ({ kind: 'write', name, text });
 
 export const emptyFor = (sample: Sample): Patch => ({ version: 1, name: sample.name, tempo: sample.tempo, volume: 0.8, seed: 1, modules: [], cables: [] });
 
@@ -51,6 +54,8 @@ function isDone(patch: Patch, names: Map<string, string>, action: Action): boole
   const module = patch.modules.find(entry => entry.id === names.get(action.name));
   if (!module) return false;
   if (action.kind === 'notes') return JSON.stringify(module.data) === JSON.stringify(defOf(module)!.checkData!(sequence(action.notes)));
+  // Spaces and capitals are the player's own business.
+  if (action.kind === 'write') { const bare = (text: unknown) => String(text).toLowerCase().replace(/[^\S\n]+/g, '').trim(); return bare((module.data as { text?: string } | undefined)?.text) === bare(action.text); }
   const knob = defOf(module)!.knobs.find(entry => entry.id === action.knob)!, value = module.knobs[action.knob];
   // By hand, near enough is right: ears would not know. One that counts must be exact.
   return knob.options || knob.step >= 1 && !knob.curve && knob.max - knob.min <= 20 ? value === action.value : Math.abs(positionOf(knob, value) - positionOf(knob, action.value)) <= 0.04;
@@ -76,7 +81,7 @@ export function perform(patch: Patch, sample: Sample, at: number): Patch {
         : { ...added.patch, modules: added.patch.modules.map(module => (module.id === added.id ? { ...module, id: action.name } : module)) };
     } else if (action.kind === 'plug') next = connect(next, { module: id(action.from[0]), jack: action.from[1] }, { module: id(action.to[0]), jack: action.to[1] });
     else if (action.kind === 'turn') next = setKnob(next, id(action.name), action.knob, action.value);
-    else next = setData(next, id(action.name), sequence(action.notes));
+    else next = setData(next, id(action.name), action.kind === 'write' ? { text: action.text } : sequence(action.notes));
   }
   return next;
 }
@@ -116,6 +121,7 @@ export function wordsFor(sample: Sample, action: Action): string {
   }
   const { def, called } = defFor(sample, action.name);
   if (action.kind === 'notes') return `Put the tune in the ${called}.`;
+  if (action.kind === 'write') return `Put this in the ${called}: ${action.text.replace(/\n/g, ' ⏎ ')}.`;
   const knob = def.knobs.find(entry => entry.id === action.knob)!;
   return `${knob.options ? 'Set' : 'Turn'} ${called} ${knob.label} to ${showKnob(knob, action.value)}.`;
 }

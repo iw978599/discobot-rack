@@ -19,7 +19,7 @@ see what it does. Add module has the rest, more than sixty in all, found by name
 - **Formula:** a module whose sound you write, as a sum such as `low(saw(f), 200 + 4000 * x)`. Its question mark lists every
   word it knows. The language is its own and can do nothing but make sound (`src/modules/formula-language.ts`), so a rack
   from someone else is safe to open.
-- **Sample patches:** fifteen racks to open, or to build step by step with a tutorial, in the Patch menu.
+- **Sample patches:** sixteen racks to open, or to build step by step with a tutorial, in the Patch menu.
 - **Audio:** Export audio, in the Patch menu, makes a WAV of up to 32 bars, or records what you play.
 - **Saving:** the rack is kept in this browser as you work. The Patch menu saves racks by name and as files.
 - **Live sessions:** a rack that is shared is live while several people have it open. Edits go both ways, and Undo
