@@ -15,6 +15,9 @@ see what it does. Add module has the rest, more than sixty in all, found by name
   Output last. In a busy rack, pointing at a module fades the cables that are not its own.
 - **Your own modules:** Make a module, in the Patch menu, turns several modules into one, with the knobs and jacks you
   choose on its front. No code is needed. It can be opened up, unpacked, kept for other racks, or given to a friend as a file.
+- **Formula:** a module whose sound you write, as a sum such as `low(saw(f), 200 + 4000 * x)`. Its question mark lists every
+  word it knows. The language is its own and can do nothing but make sound (`src/modules/formula-language.ts`), so a rack
+  from someone else is safe to open.
 - **Sample patches:** fifteen racks to open, or to build step by step with a tutorial, in the Patch menu.
 - **Audio:** Export audio, in the Patch menu, makes a WAV of up to 32 bars, or records what you play.
 - **Saving:** the rack is kept in this browser as you work. The Patch menu saves racks by name and as files.

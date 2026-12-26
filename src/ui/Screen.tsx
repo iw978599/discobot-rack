@@ -6,7 +6,7 @@ import { keyAt } from '../modules/keyboard.ts';
 import { setData } from '../patch/ops.ts';
 import type { PatchModule } from '../patch/types.ts';
 import { addScreen, wake } from './drawLoop.ts';
-import { Grid, MidiBox, NoteBox } from './overlays.tsx';
+import { FormulaBox, Grid, MidiBox, NoteBox } from './overlays.tsx';
 import { lift, press, useHeldCount } from './playing.ts';
 import { store } from './store.ts';
 
@@ -19,12 +19,13 @@ export function Screen({ def, module }: { def: ModuleDef; module: PatchModule })
   if (live) return <canvas ref={canvas} className="face-live" aria-hidden="true" style={{ left: live.x, top: live.y, width: live.w, height: live.h }} />;
   return (
     <div className={glass ? 'screen face-window' : 'screen'} style={glass && { left: glass.x, top: glass.y, width: glass.w, height: glass.h, borderRadius: glass.shape }}>
-      <canvas ref={canvas} aria-hidden="true" hidden={def.type === 'note'} />
+      <canvas ref={canvas} aria-hidden="true" hidden={def.type === 'note' || def.type === 'formula'} />
       {def.type === 'sequencer' && <Steps module={module} />}
       {def.type === 'keyboard' && <Keys id={module.id} />}
       {def.type === 'trigger-grid' && <Grid module={module} />}
       {def.type === 'midi-in' && <MidiBox />}
       {def.type === 'note' && <NoteBox module={module} />}
+      {def.type === 'formula' && <FormulaBox module={module} />}
     </div>
   );
 }

@@ -1,7 +1,12 @@
-import { cogs, confetti, floor, peaks, ripples, waves } from '../motifs.ts';
+import { cogs, confetti, floor, grid, peaks, ripples, waves } from '../motifs.ts';
 import type { Plate } from '../plates.ts';
 
 export const VOICES: Record<string, Plate> = {
+  // Squared paper.
+  formula: {
+    ground: '#dfe8d8', ink: '#1d3326', art: [grid('#5f8f78', 16, 0.4), floor('#b9cdb4')],
+    gives: [['follow', 'left'], ['loud', 'left']],
+  },
   'super-saw': {
     ground: '#d62839', ink: '#fff0e8', art: [peaks(['#e8505b', '#b91f32', '#93152a'], 60, 46, 46), floor('#6e0f20')],
     turns: ['octave', 'crowd'],

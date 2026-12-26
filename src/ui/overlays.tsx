@@ -1,5 +1,7 @@
-import { useEffect } from 'react';
+import { useEffect, useMemo } from 'react';
 import { GRID_STEPS, gridData } from '../modules/trigger-grid.ts';
+import { FORMULAS, formulaData } from '../modules/formula.ts';
+import { FORMULA_MOST, readFormula } from '../modules/formula-language.ts';
 import { NOTE_MOST, noteData } from '../modules/note.ts';
 import { setData } from '../patch/ops.ts';
 import type { PatchModule } from '../patch/types.ts';
@@ -34,6 +36,25 @@ export function NoteBox({ module }: { module: PatchModule }) {
   const { text } = noteData(module.data);
   return <textarea className="note-box" aria-label="Note to self" placeholder="Write something here" maxLength={NOTE_MOST} value={text} spellCheck={false}
     onChange={event => { const words = event.target.value; store.edit(patch => setData(patch, module.id, { text: words }), `${module.id}.text`); }} />;
+}
+
+// A formula, what is wrong with it while something is, and some to start from.
+export function FormulaBox({ module }: { module: PatchModule }) {
+  const { text } = formulaData(module.data), read = useMemo(() => readFormula(text), [text]), said = `${module.id}-said`;
+  const write = (words: string, run?: string) => store.edit(patch => setData(patch, module.id, { text: words }), run);
+  return (
+    <div className="formula-box">
+      <textarea aria-label="Formula" aria-describedby={said} aria-invalid={!read.ok} maxLength={FORMULA_MOST} value={text} spellCheck={false} autoCapitalize="off" autoCorrect="off" wrap="off"
+        onChange={event => write(event.target.value, `${module.id}.text`)} />
+      <div>
+        <select aria-label="Formulas to start from" value={FORMULAS.findIndex(one => one.text === text)} onChange={event => { const one = FORMULAS[Number(event.target.value)]; if (one) write(one.text); }}>
+          <option value={-1} disabled>Your own</option>
+          {FORMULAS.map((one, index) => <option key={one.name} value={index}>{one.name}</option>)}
+        </select>
+        <span id={said} role="status">{read.ok ? '' : `Line ${read.line}: ${read.error}`}</span>
+      </div>
+    </div>
+  );
 }
 
 export function MidiBox() {
