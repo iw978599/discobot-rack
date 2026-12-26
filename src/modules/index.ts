@@ -53,6 +53,7 @@ import { logic } from './logic.ts';
 import { transpose } from './transpose.ts';
 import { arpeggiator } from './arpeggiator.ts';
 import { midiIn } from './midi-in.ts';
+import { midiOut } from './midi-out.ts';
 import { switcher } from './switch.ts';
 import { crossfader } from './crossfader.ts';
 import { tuner } from './tuner.ts';
@@ -74,7 +75,7 @@ const LIST: ModuleDef[] = [
   delay, tapeEcho, reverb, grainCloud, chorus, phaser, flanger,
   envelope, quickEnvelope, lfo, tidalShapes, random, sampleHold, slew, attenuator,
   clock, sequencer, triggerGrid, euclid, divider, chance, logic,
-  keyboard, midiIn, quantizer, transpose, arpeggiator, randomTunes,
+  keyboard, midiIn, midiOut, quantizer, transpose, arpeggiator, randomTunes,
   output, scope, tuner, crossfader, switcher, note, discobotLane, discobotDrums,
   flock, orbit, coral, parrot, translator,
 ];

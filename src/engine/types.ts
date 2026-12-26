@@ -35,6 +35,8 @@ export interface Processor {
   message?(message: unknown): void;
   // Fills numbers for the drawing and returns how many.
   view?(target: Float32Array): number;
+  // What it has for things outside the rack, collected after every block.
+  sent?: { count: number; now: number; at: Int32Array; bytes: Uint8Array };
 }
 
 export interface DrawState { time: number; knobs: Record<string, number>; data: unknown; view: Float32Array }

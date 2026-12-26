@@ -1,11 +1,11 @@
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, type ReactNode } from 'react';
 import { GRID_STEPS, gridData } from '../modules/trigger-grid.ts';
 import { FORMULAS, formulaData } from '../modules/formula.ts';
 import { FORMULA_MOST, readFormula } from '../modules/formula-language.ts';
 import { NOTE_MOST, noteData } from '../modules/note.ts';
 import { setData } from '../patch/ops.ts';
 import type { PatchModule } from '../patch/types.ts';
-import { connectIfAllowed, connectMidi, useMidi } from './midi.ts';
+import { connectIfAllowed, connectMidi, sendMidiTo, useMidi } from './midi.ts';
 import { store } from './store.ts';
 
 // What can be touched on some modules' screens, laid over their drawings.
@@ -58,11 +58,24 @@ export function FormulaBox({ module }: { module: PatchModule }) {
 }
 
 export function MidiBox() {
-  const { state, names } = useMidi();
+  const { names } = useMidi();
+  return <Midi><span>{names.length ? names.join(', ') : 'Plug in a MIDI keyboard.'}</span></Midi>;
+}
+
+export function MidiOutBox() {
+  const { places, chosen } = useMidi();
+  return <Midi>{places.length
+    ? <select aria-label="Send MIDI to" value={chosen} onChange={event => sendMidiTo(event.target.value)}><option value="">Nowhere</option>{places.map(place => <option key={place.id} value={place.id}>{place.name}</option>)}</select>
+    : <span>There is nothing to send to. Plug in a synth, or start a virtual MIDI cable.</span>}</Midi>;
+}
+
+// What it shows once MIDI is on, and until then the way to turn it on.
+function Midi({ children }: { children: ReactNode }) {
+  const { state } = useMidi();
   useEffect(connectIfAllowed, []);
   return (
     <div className="midi-box">
-      {state === 'on' ? <span>{names.length ? names.join(', ') : 'Plug in a MIDI keyboard.'}</span>
+      {state === 'on' ? children
         : state === 'none' ? <span>This browser has no MIDI. Try Chrome or Edge.</span>
         : <>{state === 'refused' && <span>The browser said no.</span>}<button type="button" disabled={state === 'asking'} onClick={() => void connectMidi()}>Connect</button></>}
     </div>

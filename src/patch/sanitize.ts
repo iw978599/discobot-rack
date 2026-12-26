@@ -9,7 +9,7 @@ import type { JackRef, Patch, PatchCable, PatchModule } from './types.ts';
 export const MAX_MODULES = 200, MAX_CABLES = 800;
 // A module made of others holds so many at most, and none of these.
 export const MADE_MOST = 16;
-export const NOT_INSIDE = new Set(['output', 'discobot-lane', 'discobot-drums', 'keyboard', 'midi-in', 'note', MADE]);
+export const NOT_INSIDE = new Set(['output', 'discobot-lane', 'discobot-drums', 'keyboard', 'midi-in', 'midi-out', 'note', MADE]);
 const MAX_TEXT = 2_000_000;
 
 export type ReadResult = { ok: true; patch: Patch; missing: string[] } | { ok: false; reason: string };

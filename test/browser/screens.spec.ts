@@ -48,6 +48,38 @@ test('a Formula is chosen, written and put right, and is kept', async ({ page },
   await expect(page.getByRole('textbox', { name: 'Formula', exact: true })).toHaveValue('tone = saw(f)\nlow(tone, 900)');
 });
 
+test('MIDI Out sends the tune to what is chosen, ends its notes at Stop, and remembers', async ({ page }) => {
+  await page.addInitScript(() => {
+    const sent: number[][] = []; Object.assign(window, { sent });
+    const output = { id: 'o1', name: 'Pretend synth', state: 'connected', send: (bytes: number[]) => { sent.push([...bytes]); }, clear() {} };
+    Object.defineProperty(navigator, 'requestMIDIAccess', { configurable: true, value: async () => ({ inputs: new Map(), outputs: new Map([['o1', output]]), onstatechange: null }) });
+    const patch = JSON.parse(localStorage.getItem('discobot-rack:current') ?? 'null');
+    if (patch && !patch.modules.some((module: { type: string }) => module.type === 'midi-out')) {
+      patch.modules.push({ id: 'out', type: 'midi-out', row: 1, knobs: { channel: 3 } });
+      patch.cables.push(...['pitch', 'gate'].map(jack => ({ id: `to-${jack}`, from: { module: patch.modules.find((module: { type: string }) => module.type === 'sequencer').id, jack }, to: { module: 'out', jack } })));
+      localStorage.setItem('discobot-rack:current', JSON.stringify(patch));
+    }
+  });
+  await add(page, 'note');
+  await expect.poll(() => page.evaluate(() => localStorage.getItem('discobot-rack:current'))).toContain('"note"');
+  await page.reload();
+  const midi = page.locator('.mod[data-type="midi-out"]');
+  await midi.getByRole('button', { name: 'Connect' }).click();
+  await midi.getByRole('combobox', { name: 'Send MIDI to' }).selectOption('Pretend synth');
+  await page.getByRole('button', { name: 'Play', exact: true }).click();
+  const sent = () => page.evaluate(() => (window as unknown as { sent: number[][] }).sent);
+  await expect.poll(async () => (await sent()).filter(([status]) => status === 0x92).length, { timeout: 15_000 }).toBeGreaterThan(3);
+  await page.getByRole('button', { name: 'Stop', exact: true }).click();
+  await page.waitForTimeout(300);
+  const all = await sent(), ringing = new Set<number>();
+  for (const [status, note] of all) if (status === 0x92) ringing.add(note); else if (status === 0x82) ringing.delete(note);
+  expect([...ringing]).toEqual([]);
+  await page.waitForTimeout(300); expect((await sent()).length).toBe(all.length);
+  await page.reload();
+  await midi.getByRole('button', { name: 'Connect' }).click();
+  await expect(midi.getByRole('combobox', { name: 'Send MIDI to' })).toHaveValue('o1');
+});
+
 test('MIDI In asks before it listens', async ({ page }) => {
   const midi = await add(page, 'midi-in');
   await expect(midi.getByRole('button', { name: 'Connect' })).toBeVisible();

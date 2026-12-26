@@ -6,6 +6,7 @@ import type { Patch } from '../patch/types.ts';
 import { loadPort, portsOf } from './ports.ts';
 import { Recording } from './recording.ts';
 import workletUrl from 'virtual:audio-worklet';
+import { MidiSend } from './midiSend.ts';
 import { staleViews, type CableView, type FromWorklet, type ToWorklet } from './messages.ts';
 
 const NOTHING = new Float32Array(0);
@@ -55,6 +56,8 @@ export class AudioHost implements LinkSound {
   private recordingFull: () => void = () => {};
   private recordingEnded: (() => void) | null = null;
   onBlock: (source: string | null, wall: number, sampleRate: number, left: Float32Array, right: Float32Array) => void = () => {};
+  // Where MIDI Out modules send.
+  readonly midi = new MidiSend();
   // New numbers have come for the drawings.
   onViews: () => void = () => {};
   onNotesLate: (ms: number) => void = () => {};
@@ -81,6 +84,10 @@ export class AudioHost implements LinkSound {
         if (data.type === 'block') {
           const wall = wallAtCtx(context, data.block.frame / context.sampleRate);
           for (const sound of data.block.sounds) this.onBlock(sound.source, wall, context.sampleRate, sound.left, sound.right);
+          return;
+        }
+        if (data.type === 'midi') {
+          if (this.run !== 'stopped') for (const one of data.sent) this.midi.send(one, wallAtCtx(context, one.frame / context.sampleRate) - performance.timeOrigin);
           return;
         }
         if (data.type === 'recorded') {
@@ -155,6 +162,7 @@ export class AudioHost implements LinkSound {
     this.strained = false;
     this.strain = new Strain();
     this.send({ type: 'run', run: 'stopped' });
+    this.midi.quiet();
     this.state = this.state === 'failed' ? 'failed' : 'off';
     this.changed();
     // Once it has faded the audio is put to rest, which saves the battery.
@@ -166,6 +174,7 @@ export class AudioHost implements LinkSound {
     for (const id of staleViews(this.patch, patch)) this.views.delete(id);
     this.patch = patch;
     this.send({ type: 'patch', patch });
+    this.midi.quiet(new Set(patch.modules.map(module => module.id)));
     for (const name of portsOf(patch)) if (!this.ports.has(name)) this.fetchPort(name);
   }
   private fetching = new Set<string>();

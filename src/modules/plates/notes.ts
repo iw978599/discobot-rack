@@ -10,6 +10,9 @@ export const NOTES: Record<string, Plate> = {
     ground: '#355070', ink: '#f4f8ff', art: [circuit(12, '#eaac8b', 20, 0.6), floor('#1f3148')], layout: 'under',
     gives: [['down', 'pitch'], ['shut', 'gate']],
   },
+  'midi-out': {
+    ground: '#7a4e2d', ink: '#fff4e4', art: [circuit(12, '#f2c57c', 20, 0.6), floor('#452a16')], layout: 'under',
+  },
   quantizer: {
     ground: '#b56576', ink: '#fff3f0', art: [steps('#eaac8b', 10, 0.45), floor('#7a3b4c')], glass: 'sheet',
     turns: ['root', 'scale'], gives: [['up', 'pitch'], ['down', 'pitch']],
