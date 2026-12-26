@@ -17,7 +17,7 @@ function play(patch: Patch, seconds: number) {
 }
 
 test('there is a handful of samples, each showing something different', () => {
-  assert.ok(SAMPLES.length >= 6 && SAMPLES.length <= 16);
+  assert.ok(SAMPLES.length >= 6 && SAMPLES.length <= 20);
   for (const list of [SAMPLES.map(sample => sample.id), SAMPLES.map(sample => sample.name), SAMPLES.map(sample => sample.about)]) assert.equal(new Set(list).size, SAMPLES.length);
 });
 

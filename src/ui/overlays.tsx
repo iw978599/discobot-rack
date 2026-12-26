@@ -1,6 +1,9 @@
 import { useEffect, useMemo, type ReactNode } from 'react';
 import { GRID_STEPS, gridData } from '../modules/trigger-grid.ts';
 import { FORMULAS, formulaData } from '../modules/formula.ts';
+import { SINGER_MOST, saidOf, singerData } from '../modules/singer.ts';
+import { readDictionary } from '../modules/singer/words.ts';
+import wordList from './words.txt?url';
 import { FORMULA_MOST, readFormula } from '../modules/formula-language.ts';
 import { NOTE_MOST, noteData } from '../modules/note.ts';
 import { setData } from '../patch/ops.ts';
@@ -55,6 +58,19 @@ export function FormulaBox({ module }: { module: PatchModule }) {
       </div>
     </div>
   );
+}
+
+// The words a Singer sings. How they are said is looked up here, since the audio thread has no dictionary; until it has been
+// fetched, or without it, they are sounded out as they are spelled.
+let dictionary = new Map<string, string>(), asked: Promise<void> | null = null;
+const lookUp = () => (asked ??= fetch(wordList).then(answer => { if (!answer.ok) throw new Error('no dictionary'); return answer.text(); }).then(words => { dictionary = readDictionary(words); }).catch(() => { asked = null; }));
+export function SingerBox({ module }: { module: PatchModule }) {
+  const write = (text: string) => store.edit(patch => setData(patch, module.id, { text, said: saidOf(text, dictionary) }), `${module.id}.text`);
+  const change = (text: string) => {
+    write(text); if (dictionary.size) return;
+    void lookUp().then(() => { const now = store.patch.modules.find(one => one.id === module.id); if (dictionary.size && now && singerData(now.data).text === text) write(text); });
+  };
+  return <textarea className="singer-box" aria-label="Words to sing" placeholder="Write something to sing" maxLength={SINGER_MOST} value={singerData(module.data).text} spellCheck={false} onFocus={() => void lookUp()} onChange={event => change(event.target.value)} />;
 }
 
 export function MidiBox() {
